@@ -13,10 +13,12 @@ message EmptyRequest {
 }
 
 enum UserRole {
-    USER_ROLE_ADMIN = 0;
-    USER_ROLE_USER = 1;
-    USER_ROLE_GUEST = 2;
+    USER_ROLE_UNSPECIFIED = 0;
+    USER_ROLE_ADMIN = 1;
+    USER_ROLE_USER = 2;
+    USER_ROLE_GUEST = 3;
 }
+
 message LoginReply{
     bool authenticated = 1;
     int32 user_id = 2;

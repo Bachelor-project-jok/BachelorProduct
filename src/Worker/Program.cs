@@ -4,6 +4,12 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using System.Net;
 
+if (Environment.Is64BitProcess || IntPtr.Size != 4)
+{
+    throw new PlatformNotSupportedException(
+        "BachelorProduct.Worker must run as a 32-bit x86 process.");
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.WebHost.ConfigureKestrel(options =>

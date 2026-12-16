@@ -36,13 +36,17 @@ namespace BachelorProduct.Worker.Services
             {
                 Authenticated = authenticated,
                 UserId = userId,
-                Role = role switch
-                {
-                    UserRole.Admin => Contracts.V1.UserRole.Admin,
-                    UserRole.User => Contracts.V1.UserRole.User,
-                    _ => Contracts.V1.UserRole.Guest
-                }
+                Role = authenticated
+                    ? role switch
+                    {
+                        UserRole.Admin => Contracts.V1.UserRole.Admin,
+                        UserRole.User => Contracts.V1.UserRole.User,
+                        UserRole.Guest => Contracts.V1.UserRole.Guest,
+                        _ => Contracts.V1.UserRole.Unspecified
+                    }
+                    : Contracts.V1.UserRole.Unspecified
             };
+
             return Task.FromResult(reply);
         }
     }

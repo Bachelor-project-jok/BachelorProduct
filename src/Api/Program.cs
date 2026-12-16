@@ -11,6 +11,10 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSingleton<WorkerHost>();
 builder.Services.AddHostedService(
     services => services.GetRequiredService<WorkerHost>());
+builder.Services.AddSingleton<IWorkerGrpcClient, WorkerGrpcClient>();
+
+
+
 
 var app = builder.Build();
 
@@ -18,6 +22,10 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "BachelorProduct API");
+    });
 }
 
 app.UseHttpsRedirection();

@@ -9,12 +9,15 @@ dotnet restore .\src\Api\BachelorProduct.Api.csproj
 ```
 
 
-
-
-```powershell
+``````powershell
 dotnet new classlib -n BachelorProduct.Contracts -o src/Contracts -f net10.0 --no-restore
 dotnet new grpc -n BachelorProduct.Worker -o src/Worker -f net10.0 --no-restore
 dotnet restore .\src\Worker\BachelorProduct.Worker.csproj
+```
+
+
+```powershell
+ dotnet add ".\src\Worker\BachelorProduct.Worker.csproj" package Grpc.AspNetCore.Server.Reflection --no-restore
 ```
 
 ```powershell
@@ -27,7 +30,6 @@ dotnet restore .\src\Contracts\BachelorProduct.Contracts.csproj
 ```powershell
 dotnet new sln --name BachelorProduct.Worker --format slnx --output solutions
 dotnet new sln --name BachelorProduct.Full --format slnx --output solutions
-The template "Solution File" was created successfully.
 ```
 
 ```powershell
@@ -39,8 +41,8 @@ dotnet sln solutions/BachelorProduct.Full.slnx add .\src\Worker\BachelorProduct.
 ```
 
 ```powershell
-dotnet add .\src\Worker\BachelorProduct.Worker.csproj reference .\src\Contracts\BachelorProduct.Contracts.cspro
-dotnet add .\src\Api\BachelorProduct.Api.csproj reference .\src\Contracts\BachelorProduct.Contracts.cspro
+dotnet add .\src\Worker\BachelorProduct.Worker.csproj reference .\src\Contracts\BachelorProduct.Contracts.cspro,
+dotnet add .\src\Api\BachelorProduct.Api.csproj reference .\src\Contracts\BachelorProduct.Contracts.csproj
 
 ```
 
