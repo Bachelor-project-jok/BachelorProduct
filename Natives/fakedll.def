@@ -1,0 +1,5 @@
+LIBRARY fakedll
+EXPORTS
+    GetDataFromDb
+    GetDataCount
+    Login
