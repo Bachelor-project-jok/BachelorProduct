@@ -26,11 +26,16 @@ dotnet restore .\src\Contracts\BachelorProduct.Contracts.csproj
 
 ```powershell
 dotnet new sln --name BachelorProduct.Worker --format slnx --output solutions
+dotnet new sln --name BachelorProduct.Full --format slnx --output solutions
+The template "Solution File" was created successfully.
 ```
 
 ```powershell
 dotnet sln solutions/BachelorProduct.Worker.slnx add .\src\Worker\BachelorProduct.Worker.csproj
 dotnet sln solutions/BachelorProduct.Worker.slnx add .\src\Contracts\BachelorProduct.Contracts.csproj
+dotnet sln solutions/BachelorProduct.Full.slnx add .\src\Api\BachelorProduct.Api.csproj
+dotnet sln solutions/BachelorProduct.Full.slnx add .\src\Contracts\BachelorProduct.Contracts.csproj
+dotnet sln solutions/BachelorProduct.Full.slnx add .\src\Worker\BachelorProduct.Worker.csproj
 ```
 
 ```powershell
