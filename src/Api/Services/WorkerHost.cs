@@ -6,9 +6,15 @@ namespace BachelorProduct.Api.Services
 {
     public class WorkerHost : IHostedService
     {
+        private readonly IConfiguration _configuration;
         private Process? workerProcess;
         private GrpcChannel? channel;
         private Worker.WorkerClient? client;
+
+        public WorkerHost(IConfiguration configuration)
+        {
+            _configuration = configuration;
+        }
 
         public Worker.WorkerClient Client =>
             client ?? throw new InvalidOperationException("The worker has not started yet.");
@@ -34,6 +40,14 @@ namespace BachelorProduct.Api.Services
 
         public async Task StartAsync(CancellationToken cancellationToken)
         {
+            var workerAddress = _configuration["Worker:GrpcAddress"] ?? "http://127.0.0.1:5005";
+
+            if (await TryConnectAsync(workerAddress, cancellationToken))
+            {
+                Console.WriteLine($"Connected to existing worker at {workerAddress}.");
+                return;
+            }
+
             var repoRoot = FindRepoRoot(AppContext.BaseDirectory);
             var workerPath = Path.Combine(
                 repoRoot,
@@ -44,7 +58,7 @@ namespace BachelorProduct.Api.Services
                 "net10.0",
                 "BachelorProduct.Worker.exe");
 
-            workerProcess = Process.Start(new ProcessStartInfo
+            var workerStartInfo = new ProcessStartInfo
             {
                 FileName = workerPath,
                 WorkingDirectory = Path.GetDirectoryName(workerPath)!,
@@ -52,40 +66,68 @@ namespace BachelorProduct.Api.Services
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 CreateNoWindow = true
-            });
+            };
+
+            const string x86DotNetRoot = @"C:\Program Files (x86)\dotnet";
+            var dotNetRootX86 = Directory.Exists(x86DotNetRoot)
+                ? x86DotNetRoot
+                : Environment.GetEnvironmentVariable("DOTNET_ROOT_X86");
+            if (!string.IsNullOrWhiteSpace(dotNetRootX86))
+            {
+                workerStartInfo.Environment["DOTNET_ROOT"] = dotNetRootX86;
+                workerStartInfo.Environment["DOTNET_ROOT_X86"] = dotNetRootX86;
+            }
+
+            workerProcess = Process.Start(workerStartInfo);
 
             if (workerProcess is null)
             {
                 throw new InvalidOperationException("Could not start worker.exe");
-
             }
+
             AppDomain.CurrentDomain.ProcessExit += OnApiProcessExit;
-            string? workerAddress = null;
-            string? line;
 
-            //Worker may write many lines before it is ready
-            while ((line = await workerProcess.StandardOutput.ReadLineAsync(cancellationToken)) is not null)
+            while (!workerProcess.HasExited)
             {
-                if (line.StartsWith("Worker ready at", StringComparison.Ordinal))
+                if (await TryConnectAsync(workerAddress, cancellationToken))
                 {
-                    workerAddress = line["Worker ready at".Length..].Trim();
-                    break;
+                    Console.WriteLine($"Started and connected to worker at {workerAddress}.");
+                    return;
                 }
+
+                await Task.Delay(100, cancellationToken);
             }
 
-            if (string.IsNullOrWhiteSpace(workerAddress))
+            var error = await workerProcess.StandardError.ReadToEndAsync(cancellationToken);
+            throw new InvalidOperationException(
+                string.IsNullOrWhiteSpace(error)
+                    ? "Worker exited before reporting a reachable gRPC address."
+                    : $"Worker exited before starting: {error}");
+        }
+
+        private async Task<bool> TryConnectAsync(string workerAddress, CancellationToken cancellationToken)
+        {
+            try
             {
-                throw new InvalidOperationException("Worker did not report gRPC address.");
+                var candidateChannel = GrpcChannel.ForAddress(workerAddress);
+                var candidateClient = new Worker.WorkerClient(candidateChannel);
+                var startupItems = await candidateClient.GetItemsAsync(
+                    new EmptyRequest(),
+                    cancellationToken: cancellationToken);
+
+                channel = candidateChannel;
+                client = candidateClient;
+                Console.WriteLine($"Worker returned {startupItems.Cars.Count} items during startup.");
+                return true;
             }
-
-            channel = GrpcChannel.ForAddress(workerAddress);
-            var workerClient = new Worker.WorkerClient(channel);
-            var startupItems = await workerClient.GetItemsAsync(
-                new EmptyRequest(),
-                cancellationToken: cancellationToken);
-
-            Console.WriteLine($"Worker returned {startupItems.Cars.Count} items during startup.");
-            client = workerClient;
+            catch (Exception exception) when (
+                exception is Grpc.Core.RpcException
+                    or HttpRequestException
+                    or IOException
+                    or OperationCanceledException)
+            {
+                return false;
+            }
         }
 
         public async Task StopAsync(CancellationToken cancellationToken)
