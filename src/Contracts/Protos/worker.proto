@@ -12,27 +12,25 @@ service Worker{
 message EmptyRequest {
 }
 
-enum UserRole {
-    USER_ROLE_ADMIN = 0;
-    USER_ROLE_USER = 1;
-    USER_ROLE_GUEST = 2;
-}
 message LoginReply{
     bool authenticated = 1;
     int32 user_id = 2;
-    UserRole role = 3;
+    string email = 3;
 }
 message LoginRequest {
     string username = 1;
     string password = 2;
 }
 
-message Item {
-    string name = 1;
-    int32 price = 2;
-    int32 id = 3;
+message Car {
+    int32 id = 1;
+    string manufacturer = 2;
+    string name = 3;
+    int32 price = 4;
+    int32 year = 5;
+
 } 
 
 message GetItemsReply {
-    repeated Item items = 1;
+    repeated Car cars = 1;
 }
