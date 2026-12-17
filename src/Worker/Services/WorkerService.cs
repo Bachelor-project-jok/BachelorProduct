@@ -1,6 +1,7 @@
 ﻿using BachelorProduct.Contracts.V1;
 using BachelorProduct.Worker.Natives;
 using Grpc.Core;
+
 namespace BachelorProduct.Worker.Services
 {
     public class WorkerService : Contracts.V1.Worker.WorkerBase
@@ -13,38 +14,33 @@ namespace BachelorProduct.Worker.Services
 
         public override async Task<GetItemsReply> GetItems(EmptyRequest request, Grpc.Core.ServerCallContext context)
         {
-            var items = await _fakedllService.GetItemsAsync();
+            var cars = await _fakedllService.GetAllCars();
             var reply = new GetItemsReply();
 
-            foreach (var item in items)
+            foreach (var item in cars)
             {
-                reply.Items.Add(new Item
+                reply.Cars.Add(new Car
                 {
+                    Id = item.Id,
+                    Manufacturer = item.Manufacturer,
                     Name = item.Name,
                     Price = item.Price,
-                    Id = item.Id
+                    Year = item.Year
                 });
             }
 
             return reply;
         }
+
         public override Task<LoginReply> Login(LoginRequest request, ServerCallContext context)
         {
-            bool authenticated = _fakedllService.Login(request.Username, request.Password, out int userId, out Services.UserRole role);
+            bool authenticated = _fakedllService.Login(request.Username, request.Password, out int userId, out string email);
 
             var reply = new LoginReply
             {
                 Authenticated = authenticated,
                 UserId = userId,
-                Role = authenticated
-                    ? role switch
-                    {
-                        UserRole.Admin => Contracts.V1.UserRole.Admin,
-                        UserRole.User => Contracts.V1.UserRole.User,
-                        UserRole.Guest => Contracts.V1.UserRole.Guest,
-                        _ => Contracts.V1.UserRole.Unspecified
-                    }
-                    : Contracts.V1.UserRole.Unspecified
+                Email = email
             };
 
             return Task.FromResult(reply);

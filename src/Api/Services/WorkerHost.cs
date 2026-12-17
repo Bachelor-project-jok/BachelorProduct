@@ -2,9 +2,6 @@
 using Grpc.Net.Client;
 using System.Diagnostics;
 
-
-
-
 namespace BachelorProduct.Api.Services
 {
     public class WorkerHost : IHostedService
@@ -13,18 +10,8 @@ namespace BachelorProduct.Api.Services
         private GrpcChannel? channel;
         private Worker.WorkerClient? client;
 
-
-
-
         public Worker.WorkerClient Client =>
             client ?? throw new InvalidOperationException("The worker has not started yet.");
-
-
-
-
-
-
-
 
         static string FindRepoRoot(string startDirectory)
         {
@@ -42,11 +29,9 @@ namespace BachelorProduct.Api.Services
                 dir = dir.Parent;
             }
 
-
-
-
             throw new DirectoryNotFoundException($"Could not find repository root starting from '{startDirectory}'.");
         }
+
         public async Task StartAsync(CancellationToken cancellationToken)
         {
             var repoRoot = FindRepoRoot(AppContext.BaseDirectory);
@@ -59,14 +44,7 @@ namespace BachelorProduct.Api.Services
                 "net10.0",
                 "BachelorProduct.Worker.exe");
 
-
-
-
             workerProcess = Process.Start(new ProcessStartInfo
-
-
-
-
             {
                 FileName = workerPath,
                 WorkingDirectory = Path.GetDirectoryName(workerPath)!,
@@ -75,16 +53,15 @@ namespace BachelorProduct.Api.Services
                 RedirectStandardError = true,
                 CreateNoWindow = true
             });
+
             if (workerProcess is null)
             {
                 throw new InvalidOperationException("Could not start worker.exe");
+
             }
             AppDomain.CurrentDomain.ProcessExit += OnApiProcessExit;
             string? workerAddress = null;
             string? line;
-
-
-
 
             //Worker may write many lines before it is ready
             while ((line = await workerProcess.StandardOutput.ReadLineAsync(cancellationToken)) is not null)
@@ -95,23 +72,21 @@ namespace BachelorProduct.Api.Services
                     break;
                 }
             }
+
             if (string.IsNullOrWhiteSpace(workerAddress))
             {
                 throw new InvalidOperationException("Worker did not report gRPC address.");
             }
+
             channel = GrpcChannel.ForAddress(workerAddress);
             var workerClient = new Worker.WorkerClient(channel);
             var startupItems = await workerClient.GetItemsAsync(
                 new EmptyRequest(),
                 cancellationToken: cancellationToken);
 
-
-            Console.WriteLine($"Worker returned {startupItems.Items.Count} items during startup.");
+            Console.WriteLine($"Worker returned {startupItems.Cars.Count} items during startup.");
             client = workerClient;
         }
-
-
-
 
         public async Task StopAsync(CancellationToken cancellationToken)
         {
@@ -124,7 +99,6 @@ namespace BachelorProduct.Api.Services
             }
             workerProcess?.Dispose();
         }
-
 
         private void OnApiProcessExit(object? sender, EventArgs e)
         {
