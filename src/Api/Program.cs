@@ -46,8 +46,7 @@ builder.Services.AddGrpcClient<WorkerRpcClient>(options =>
 {
     options.Address = new Uri(workerGrpcAddress);
 });
-builder.Services.AddSingleton(new NamedPipeWorkerClient(
-    builder.Configuration["Worker:NamedPipeName"] ?? "bachelorproduct-worker"));
+builder.Services.AddSingleton<NamedPipeWorkerClient>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Default")));
@@ -78,7 +77,11 @@ builder.Services.AddSingleton<WorkerHost>();
 builder.Services.AddHostedService(
     services => services.GetRequiredService<WorkerHost>());
 //builder.Services.AddSingleton<IWorkerClient, NamedPipeWorkerClient>();
-builder.Services.AddSingleton<IWorkerClient, WorkerGrpcClient>();
+//builder.Services.AddSingleton<IWorkerClient, WorkerGrpcClient>();
+builder.Services.AddSingleton<IWorkerClient, WebSocketWorkerClient>();
+
+
+
 
 var app = builder.Build();
 
@@ -94,6 +97,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
