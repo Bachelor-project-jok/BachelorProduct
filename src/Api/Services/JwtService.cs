@@ -1,0 +1,46 @@
+﻿using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+
+namespace BachelorProduct.Api.Services
+{
+    public sealed class JwtOptions
+    {
+        public const string SectionName = "Jwt";
+
+
+        public required string Key { get; init; }
+        public required string Issuer { get; init; }
+        public required string Audience { get; init; }
+        public int ExpirationMinutes { get; init; } = 60;
+    }
+
+    public sealed class JwtService(IOptions<JwtOptions> options)
+    {
+        private readonly JwtOptions _options = options.Value;
+
+
+        public string GenerateJwtToken(int userId, string username)
+        {
+            var claims = new[]
+            {
+                new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()),
+                new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+                new Claim(JwtRegisteredClaimNames.UniqueName, username),
+                new Claim(ClaimTypes.Name, username)
+            };
+            var key = new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(_options.Key));
+            var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+            var token = new JwtSecurityToken(
+                issuer: _options.Issuer,
+                audience: _options.Audience,
+                claims: claims,
+                expires: DateTime.UtcNow.AddMinutes(_options.ExpirationMinutes),
+                signingCredentials: credentials);
+
+
+            return new JwtSecurityTokenHandler().WriteToken(token);
+        }
+    }
+}
