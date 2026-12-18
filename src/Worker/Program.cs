@@ -1,21 +1,38 @@
 using BachelorProduct.Worker.Services;
-using Microsoft.AspNetCore.Hosting.Server;
-using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using System.Net;
 
+if (Environment.Is64BitProcess || IntPtr.Size != 4)
+{
+    throw new PlatformNotSupportedException(
+        "BachelorProduct.Worker must run as a 32-bit x86 process.");
+}
+
 var builder = WebApplication.CreateBuilder(args);
+var grpcAddress = builder.Configuration["Worker:GrpcAddress"] ?? "http://127.0.0.1:5005";
+if (!Uri.TryCreate(grpcAddress, UriKind.Absolute, out var grpcUri)
+    || grpcUri.Scheme != Uri.UriSchemeHttp
+    || !grpcUri.IsLoopback
+    || grpcUri.Port < 1)
+{
+    throw new InvalidOperationException(
+        "Worker:GrpcAddress must be an HTTP loopback address with an explicit port, such as http://127.0.0.1:5005.");
+}
+
+var listenAddress = IPAddress.TryParse(grpcUri.Host, out var parsedAddress)
+    ? parsedAddress
+    : IPAddress.Loopback;
 
 builder.WebHost.ConfigureKestrel(options =>
 {
-    // Listen on a dynamic port for gRPC on localhost API decides port
-    options.Listen(IPAddress.Loopback, 0, listenOptions =>
+    options.Listen(listenAddress, grpcUri.Port, listenOptions =>
     {
         listenOptions.Protocols = HttpProtocols.Http2;
     });
 });
 
 builder.Services.AddSingleton<IFakedllService, FakedllService>();
+builder.Services.AddHostedService<NamedPipeWorkerService>();
 // Add services to the container.
 builder.Services.AddGrpc();
 builder.Services.AddGrpcReflection();
@@ -25,17 +42,10 @@ var app = builder.Build();
 app.MapGrpcService<WorkerService>();
 app.MapGrpcReflectionService();
 
-// After Kestral starts, report the dynamic address to parent API
+// Report the configured address so the API can be pointed at this worker.
 app.Lifetime.ApplicationStarted.Register(() =>
 {
-    var server = app.Services.GetRequiredService<IServer>();
-    var addresses = server.Features.Get<IServerAddressesFeature>()?.Addresses;
-    var address = addresses?.SingleOrDefault();
-    if ( string.IsNullOrEmpty(address))
-    {
-        throw new InvalidOperationException("Failed to get the server address.");
-    }
-    Console.WriteLine($"Worker ready at {address}");
+    Console.WriteLine($"Worker ready at {grpcAddress}");
     Console.Out.Flush();
 });
 app.Run();

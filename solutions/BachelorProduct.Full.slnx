@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="../src/Api/BachelorProduct.Api.csproj" />
+  <Project Path="../src/Contracts/BachelorProduct.Contracts.csproj" />
+  <Project Path="../src/Worker/BachelorProduct.Worker.csproj" />
+</Solution>

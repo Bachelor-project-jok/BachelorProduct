@@ -2,43 +2,52 @@
 
 // For std::strcmp
 #include <cstring>
+
 namespace
 {
-    DbItem items[3] = {
-        {"Item1", 10, 87364537},
-        {"Item2", 20, 83846292},
-        {"Item3", 30, 94748202}
+    DbCar items[3] = {
+        {1, "Audi", "A4", 200000, 2023},
+        {2, "BMW", "X5", 250000, 2020},
+        {3, "Chevrolet", "Camaro", 300000, 2021}
     };
 
-    int dataCount = sizeof(items) / sizeof(DbItem);
+    int dataCount = sizeof(items) / sizeof(DbCar);
 
     struct User
     {
+        int userId;
         const char* username;
         const char* password;
-        UserRole role;
-        int userId;
+        const char* email;
     };
+
     User users[] = {
-        {"user1", "password1", RoleAdmin, 13548472},
-        {"user2", "password2", RoleUser, 27253840},
-        {"user3", "password3", RoleGuest, 39362830}
+        {13548472, "user1", "password1", "user1@example.com"},
+        {27253840, "user2", "password2", "user2@example.com"},
+        {39362830, "user3", "password3", "user3@example.com"}
     };
 }
 
-extern "C" BOOL APIENTRY Login(const char* username, const char* password, int* userId, UserRole* role)
+extern "C" BOOL APIENTRY Login(
+    const char* username,
+    const char* password,
+    int* userId,
+    const char** email)
 {
-    // reset Ouput parameters to 0
+    // Reset output parameters.
     if (userId != nullptr)
     {
         *userId = 0;
     }
-    if (role != nullptr)
+    if (email != nullptr)
     {
-        *role = RoleGuest;
+        *email = nullptr;
     }
 
-    if (username == nullptr || password == nullptr || userId == nullptr || role == nullptr)
+    if (username == nullptr ||
+        password == nullptr ||
+        userId == nullptr ||
+        email == nullptr)
     {
         SetLastError(ERROR_INVALID_PARAMETER);
         return FALSE;
@@ -51,16 +60,17 @@ extern "C" BOOL APIENTRY Login(const char* username, const char* password, int* 
             std::strcmp(users[i].password, password) == 0)
         {
             *userId = users[i].userId;
-            *role = users[i].role;
+            *email = users[i].email;
             return TRUE;
         }
     }
 
+    // If redentials are invalid we return userId = 0.
     *userId = 0;
     return FALSE;
 }
 
-extern "C" const DbItem* APIENTRY GetDataFromDb()
+extern "C" const DbCar* APIENTRY GetDataFromDb()
 {
     return items;
 }
