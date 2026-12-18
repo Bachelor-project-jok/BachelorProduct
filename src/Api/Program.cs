@@ -7,6 +7,7 @@ using WorkerRpcClient = BachelorProduct.Contracts.V1.Worker.WorkerClient;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
+
 builder.Services.AddControllers();
 
 var workerGrpcAddress = builder.Configuration["Worker:GrpcAddress"]
@@ -30,7 +31,11 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSingleton<WorkerHost>();
 builder.Services.AddHostedService(
     services => services.GetRequiredService<WorkerHost>());
-builder.Services.AddSingleton<IWorkerGrpcClient, WorkerGrpcClient>();
+builder.Services.AddSingleton<IWorkerClient, NamedPipeWorkerClient>();
+//builder.Services.AddSingleton<IWorkerClient, WorkerGrpcClient>();
+
+
+
 
 var app = builder.Build();
 
@@ -40,7 +45,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     app.UseSwaggerUI(options =>
     {
-        options.SwaggerEndpoint("/openapi/v1.json", "BachelorProduct API v1");
+        options.SwaggerEndpoint("/openapi/v1.json", "BachelorProduct API");
     });
 }
 

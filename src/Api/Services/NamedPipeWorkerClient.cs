@@ -1,11 +1,12 @@
 using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
+using BachelorProduct.Contracts.NamedPipes;
 using BachelorProduct.Contracts.V1;
 
-namespace BachelorProduct.Contracts.NamedPipes;
+namespace BachelorProduct.Api.Services;
 
-public sealed class NamedPipeWorkerClient(string pipeName = "bachelorproduct-worker")
+public sealed class NamedPipeWorkerClient(string pipeName = "bachelorproduct-worker") : IWorkerClient
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 

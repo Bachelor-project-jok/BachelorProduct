@@ -4,17 +4,8 @@
 namespace BachelorProduct.Api.Services;
 
 
-public interface IWorkerGrpcClient
-{
-    Task<GetItemsReply> GetItemsAsync(CancellationToken cancellationToken = default);
-    Task<LoginReply> LoginAsync(
-        string username,
-        string password,
-        CancellationToken cancellationToken = default);
-}
 
-
-public sealed class WorkerGrpcClient : IWorkerGrpcClient
+public sealed class WorkerGrpcClient : IWorkerClient
 {
     private readonly WorkerHost _workerHost;
 

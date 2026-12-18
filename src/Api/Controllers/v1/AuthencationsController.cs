@@ -7,11 +7,11 @@ namespace BachelorProduct.Api.Controllers.v1;
 
 [ApiController]
 [Route("api/v1/grpc")]
-public class GrpcController : ControllerBase
+public class AuthencationsController : ControllerBase
 {
-    private readonly IWorkerGrpcClient _workerGrpcClient;
+    private readonly IWorkerClient _workerGrpcClient;
 
-    public GrpcController(IWorkerGrpcClient workerGrpcClient)
+    public AuthencationsController(IWorkerClient workerGrpcClient)
     {
         _workerGrpcClient = workerGrpcClient;
     }
