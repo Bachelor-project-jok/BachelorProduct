@@ -39,7 +39,7 @@ builder.Services.AddGrpcReflection();
 
 var app = builder.Build();
 
-app.MapGrpcService<WorkerService>();
+app.MapGrpcService<GrpcWorkerService>();
 app.MapGrpcReflectionService();
 
 // Report the configured address so the API can be pointed at this worker.
