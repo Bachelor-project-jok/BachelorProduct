@@ -7,13 +7,15 @@ namespace BachelorProduct.Api.Services
     public class WorkerHost : IHostedService
     {
         private readonly IConfiguration _configuration;
+        private readonly IServiceScopeFactory _scopeFactory;
         private Process? workerProcess;
         private GrpcChannel? channel;
         private Worker.WorkerClient? client;
 
-        public WorkerHost(IConfiguration configuration)
+        public WorkerHost(IConfiguration configuration, IServiceScopeFactory scopeFactory)
         {
             _configuration = configuration;
+            _scopeFactory = scopeFactory;
         }
 
         public Worker.WorkerClient Client =>
@@ -118,6 +120,10 @@ namespace BachelorProduct.Api.Services
                 channel = candidateChannel;
                 client = candidateClient;
                 Console.WriteLine($"Worker returned {startupItems.Cars.Count} items during startup.");
+                
+                using var scope = _scopeFactory.CreateScope();
+                var carService = scope.ServiceProvider.GetRequiredService<CarService>();
+                await carService.SaveCarsAsync(startupItems.Cars, cancellationToken);
                 return true;
             }
             catch (Exception exception) when (
