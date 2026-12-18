@@ -1,0 +1,111 @@
+# API configuration
+
+
+## JWT configuration
+No endpoint check for valid token. on GetItems() endpoint in authorization controller it is commented out.
+example on how to make it need a valid token:
+```csharp
+[HttpGet("items")]
+[Authorize]
+[ProducesResponseType(typeof(GetItemsReply), StatusCodes.Status200OK)]
+[ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+[ResponseCache(NoStore = true)]
+public async Task<IActionResult> GetItems(CancellationToken cancellationToken)
+{
+    try
+    {
+        var reply = await _workerClient.GetItemsAsync(cancellationToken);
+        return Ok(reply);
+    }
+    catch (RpcException exception) when (exception.StatusCode == Grpc.Core.StatusCode.Unavailable)
+    {
+        return WorkerUnavailable(exception);
+    }
+}
+```
+
+The API creates a JWT after a successful login. The JWT contains the user's
+ID and username and is signed with the configured `Jwt:Key`.
+
+
+The key must not be stored in `appsettings.json` or committed to source
+control. The application reads configuration through `IOptions<JwtOptions>`,
+so the same published application can run in different environments without
+changing the code. Each environment supplies its own key through an
+appropriate configuration provider.
+
+
+The non-secret JWT settings are kept in `appsettings.json`:
+
+
+```json
+"Jwt": {
+  "Issuer": "BachelorProduct.Api",
+  "Audience": "BachelorProduct.Client",
+  "ExpirationMinutes": 60
+}
+```
+
+
+The signing key must be at least 32 characters long.
+
+
+### Local development
+
+
+This project is configured to use .NET User Secrets for local development.
+From the `src/Api` directory, set a local key with:
+
+
+```powershell
+dotnet user-secrets set "Jwt:Key" "local-secret-key-at-least-32-characters"
+```
+
+
+User Secrets are stored outside the project directory and are not committed
+to Git. To check that the setting exists without adding it to a project file,
+run:
+
+
+```powershell
+dotnet user-secrets list
+```
+
+
+### Production
+
+
+For production, configure the secret through the hosting platform, deployment
+pipeline, or secret manager. With environment variables, use:
+
+
+```text
+Jwt__Key=production-secret-key-at-least-32-characters
+```
+
+
+The double underscore represents the nested `Jwt:Key` configuration path.
+For example, on Windows PowerShell:
+
+
+```powershell
+$env:Jwt__Key = "production-secret-key-at-least-32-characters"
+dotnet BachelorProduct.Api.dll
+```
+
+
+On Linux:
+
+
+```bash
+export Jwt__Key="production-secret-key-at-least-32-characters"
+dotnet BachelorProduct.Api.dll
+```
+
+
+No code change is required when publishing the application. ASP.NET Core
+combines the committed non-secret settings with the environment-specific
+secret at runtime. The application validates the JWT configuration at startup
+and fails explicitly if the signing key is missing or too short.
+
+

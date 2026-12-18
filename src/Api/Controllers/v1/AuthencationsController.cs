@@ -1,22 +1,26 @@
 using BachelorProduct.Api.Services;
 using BachelorProduct.Contracts.V1;
 using Grpc.Core;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BachelorProduct.Api.Controllers.v1;
 
 [ApiController]
-[Route("api/v1/grpc")]
+[Route("api/v1")]
 public class AuthencationsController : ControllerBase
 {
-    private readonly IWorkerClient _workerGrpcClient;
+    private readonly IWorkerClient _workerClient;
+    private readonly JwtService _jwtService;
 
-    public AuthencationsController(IWorkerClient workerGrpcClient)
+    public AuthencationsController(IWorkerClient workerGrpcClient, JwtService jwtService)
     {
-        _workerGrpcClient = workerGrpcClient;
+        _workerClient = workerGrpcClient;
+        _jwtService = jwtService;
     }
 
     [HttpGet("items")]
+    //[Authorize]
     [ProducesResponseType(typeof(GetItemsReply), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     [ResponseCache(NoStore = true)]
@@ -24,7 +28,7 @@ public class AuthencationsController : ControllerBase
     {
         try
         {
-            var reply = await _workerGrpcClient.GetItemsAsync(cancellationToken);
+            var reply = await _workerClient.GetItemsAsync(cancellationToken);
             return Ok(reply);
         }
         catch (RpcException exception) when (exception.StatusCode == Grpc.Core.StatusCode.Unavailable)
@@ -44,14 +48,19 @@ public class AuthencationsController : ControllerBase
     {
         try
         {
-            var reply = await _workerGrpcClient.LoginAsync(
+            var reply = await _workerClient.LoginAsync(
                 request.Username,
                 request.Password,
                 cancellationToken);
-
-            return reply.Authenticated
-                ? Ok(reply)
-                : Unauthorized(reply);
+            Console.WriteLine("rply " +reply);
+            Console.WriteLine("rply A" +reply.Authenticated);
+            bool isAuthenticated = reply.Authenticated;
+            if (isAuthenticated)
+            {
+                string token = _jwtService.GenerateJwtToken(reply.UserId, request.Username);
+                return Ok(new { reply, token });
+            }
+            return Unauthorized(reply);
         }
         catch (RpcException exception) when (exception.StatusCode == Grpc.Core.StatusCode.Unavailable)
         {
