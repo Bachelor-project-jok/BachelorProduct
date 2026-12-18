@@ -1,5 +1,7 @@
+using BachelorProduct.Api.Data;
 using BachelorProduct.Api.Services;
 using BachelorProduct.Contracts.NamedPipes;
+using Microsoft.EntityFrameworkCore;
 using WorkerRpcClient = BachelorProduct.Contracts.V1.Worker.WorkerClient;
 
 var builder = WebApplication.CreateBuilder(args);
