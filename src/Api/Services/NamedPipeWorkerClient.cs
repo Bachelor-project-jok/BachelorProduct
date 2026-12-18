@@ -6,9 +6,10 @@ using BachelorProduct.Contracts.V1;
 
 namespace BachelorProduct.Api.Services;
 
-public sealed class NamedPipeWorkerClient(string pipeName = "bachelorproduct-worker") : IWorkerClient
+public sealed class NamedPipeWorkerClient(IConfiguration configuration) : IWorkerClient
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private readonly string _pipeName = configuration["Worker:NamedPipeName"] ?? "bachelorproduct-worker";
 
     public async Task<GetItemsReply> GetItemsAsync(CancellationToken cancellationToken = default)
     {
@@ -50,7 +51,7 @@ public sealed class NamedPipeWorkerClient(string pipeName = "bachelorproduct-wor
         CancellationToken cancellationToken)
     {
         await using var pipe = new NamedPipeClientStream(
-            ".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
+            ".", _pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
         await pipe.ConnectAsync(5_000, cancellationToken);
 
         using var reader = new StreamReader(pipe, Encoding.UTF8, leaveOpen: true);

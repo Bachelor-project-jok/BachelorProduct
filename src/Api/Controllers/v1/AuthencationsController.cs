@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace BachelorProduct.Api.Controllers.v1;
 
 [ApiController]
-[Route("api/v1/grpc")]
+[Route("api/v1")]
 public class AuthencationsController : ControllerBase
 {
     private readonly IWorkerClient _workerGrpcClient;

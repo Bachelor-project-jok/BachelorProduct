@@ -1,19 +1,21 @@
-# Comparing gRPC and named pipes
+# Comparing gRPC, named pipes, and WebSockets
 
-The worker now hosts both transports at the same time. The existing gRPC service and protobuf contract are unchanged. The named-pipe transport dispatches the same `GetItems` and `Login` operations to the same `IFakedllService`, so the native DLL and business logic are shared.
+The worker hosts all three transports at the same time. The gRPC service and protobuf contract are unchanged. Named pipes and WebSockets dispatch the same `GetItems` and `Login` operations to the same `IFakedllService`, so the native DLL and business logic are shared. The API controller uses `IWorkerClient`; choose its implementation by changing the `AddSingleton<IWorkerClient, ...>()` registration in `src/Api/Program.cs`.
 
 ## Run the API and worker
 
-Start the Worker project and then the API project. The worker hosts gRPC at `http://127.0.0.1:5005` and the named-pipe server at `bachelorproduct-worker` by default. The API settings must match the worker settings; both addresses/names are configurable under `Worker` in their respective appsettings files. The gRPC listener is restricted to loopback.
+Start the Worker project and then the API project. The worker hosts gRPC at `http://127.0.0.1:5005`, WebSockets at `ws://127.0.0.1:5006/worker-ws`, and the named-pipe server at `bachelorproduct-worker` by default. The API settings must match the worker settings; addresses and pipe names are configurable under `Worker` in their respective appsettings files. Both network listeners are restricted to loopback. The WebSocket endpoint uses one JSON text request and one JSON text response per connection.
 
-The API exposes matching route groups so the transports can be compared through the same HTTP interface:
+The API controller keeps the same routes regardless of the selected worker transport:
 
-| Operation | gRPC | Named pipes |
-| --- | --- | --- |
-| List items | `GET /api/grpc/items` | `GET /api/named-pipes/items` |
-| Login | `POST /api/grpc/login` | `POST /api/named-pipes/login` |
+| Operation | API route |
+| --- | --- |
+| List items | `GET /api/v1/grpc/items` |
+| Login | `POST /api/v1/grpc/authencations` |
 
-Both login routes accept a JSON body with `username` and `password`. They return equivalent API response shapes. If the worker is unavailable, the gRPC routes return HTTP 503.
+All API operations use the registered `IWorkerClient` implementation. The routes accept the same request and return the same response shapes for each worker transport.
+
+The login route accepts a JSON body with `username` and `password`. Each selected transport returns the same API response shape.
 
 ## Call through named pipes
 
