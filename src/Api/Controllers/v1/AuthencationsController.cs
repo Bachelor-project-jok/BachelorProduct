@@ -52,8 +52,6 @@ public class AuthencationsController : ControllerBase
                 request.Username,
                 request.Password,
                 cancellationToken);
-            Console.WriteLine("rply " +reply);
-            Console.WriteLine("rply A" +reply.Authenticated);
             bool isAuthenticated = reply.Authenticated;
             if (isAuthenticated)
             {
