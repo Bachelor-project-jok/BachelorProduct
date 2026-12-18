@@ -4,10 +4,10 @@ using Grpc.Core;
 
 namespace BachelorProduct.Worker.Services
 {
-    public class WorkerService : Contracts.V1.Worker.WorkerBase
+    public class GrpcWorkerService : Contracts.V1.Worker.WorkerBase
     {
         private readonly IFakedllService _fakedllService;
-        public WorkerService(IFakedllService fakedllService)
+        public GrpcWorkerService(IFakedllService fakedllService)
         {
             _fakedllService = fakedllService;
         }
