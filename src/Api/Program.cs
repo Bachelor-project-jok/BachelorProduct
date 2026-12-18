@@ -1,7 +1,10 @@
 using BachelorProduct.Api.Data;
 using BachelorProduct.Api.Services;
-using BachelorProduct.Contracts.NamedPipes;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
+using System.Text;
 using WorkerRpcClient = BachelorProduct.Contracts.V1.Worker.WorkerClient;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -9,6 +12,33 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 
 builder.Services.AddControllers();
+builder.Services
+    .AddOptions<JwtOptions>()
+    .BindConfiguration(JwtOptions.SectionName)
+    .Validate(options => !string.IsNullOrWhiteSpace(options.Key) && options.Key.Length >= 32,
+        "Jwt:Key must be at least 32 characters long.")
+    .ValidateOnStart();
+builder.Services.AddSingleton<JwtService>();
+var jwtOptions = builder.Configuration
+    .GetSection(JwtOptions.SectionName)
+    .Get<JwtOptions>()
+    ?? throw new InvalidOperationException("The Jwt configuration section is required.");
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtOptions.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwtOptions.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Key)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero
+        };
+    });
 
 var workerGrpcAddress = builder.Configuration["Worker:GrpcAddress"]
     ?? "http://127.0.0.1:5005";
@@ -19,31 +49,46 @@ builder.Services.AddGrpcClient<WorkerRpcClient>(options =>
 builder.Services.AddSingleton(new NamedPipeWorkerClient(
     builder.Configuration["Worker:NamedPipeName"] ?? "bachelorproduct-worker"));
 
-
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Default")));
 
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options =>
+{
+    var securityScheme = new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Description = "Enter the JWT token. Swagger will send it as a Bearer token.",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT"
+    };
+
+    options.AddSecurityDefinition(JwtBearerDefaults.AuthenticationScheme, securityScheme);
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference(
+            JwtBearerDefaults.AuthenticationScheme,
+            document,
+            null)] = []
+    });
+});
+
 builder.Services.AddSingleton<WorkerHost>();
 builder.Services.AddHostedService(
     services => services.GetRequiredService<WorkerHost>());
-builder.Services.AddSingleton<IWorkerClient, NamedPipeWorkerClient>();
-//builder.Services.AddSingleton<IWorkerClient, WorkerGrpcClient>();
-
-
-
+//builder.Services.AddSingleton<IWorkerClient, NamedPipeWorkerClient>();
+builder.Services.AddSingleton<IWorkerClient, WorkerGrpcClient>();
 
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.UseSwagger();
     app.UseSwaggerUI(options =>
     {
-        options.SwaggerEndpoint("/openapi/v1.json", "BachelorProduct API");
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "BachelorProduct API");
     });
 }
 
