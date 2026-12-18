@@ -27,6 +27,8 @@ builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
+        // Tell Asp.NET not to rename claims
+        options.MapInboundClaims = false;
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
@@ -48,8 +50,15 @@ builder.Services.AddGrpcClient<WorkerRpcClient>(options =>
 });
 builder.Services.AddSingleton<NamedPipeWorkerClient>();
 
+//AddDbContext registers AppDbContext as scoped by default - one instance per HTTP request
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Default")));
+//Background service has no request, so it has to create its own scope
+builder.Services.AddHostedService<ExpiredTokenCleanupService>();
+// Because it uses DBcontext it must be scoped
+builder.Services.AddScoped<ITokenBlacklist, TokenBlacklist>();
+
+
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
