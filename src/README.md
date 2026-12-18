@@ -25,8 +25,6 @@ dotnet ef database update --project .\src\Api
 
 Run `dotnet ef database update` again whenever someone adds a new migration.
 
-The same command adds test data to empty tables: 400 cars and the users `kader`, `olivia` and `jeppe`, all with the password `password123`.
-
 ## How it was set up (already done, do not run again)
 
 ```powershell

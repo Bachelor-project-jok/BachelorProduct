@@ -1,4 +1,4 @@
-using BachelorProduct.Api.Models;
+using BachelorProduct.Contracts.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace BachelorProduct.Api.Data;

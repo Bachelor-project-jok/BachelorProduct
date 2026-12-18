@@ -16,7 +16,7 @@ namespace BachelorProduct.Api.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
-            modelBuilder.Entity("BachelorProduct.Api.Models.Car", b =>
+            modelBuilder.Entity("BachelorProduct.Contracts.Models.Car", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -41,7 +41,7 @@ namespace BachelorProduct.Api.Migrations
                     b.ToTable("Cars");
                 });
 
-            modelBuilder.Entity("BachelorProduct.Api.Models.User", b =>
+            modelBuilder.Entity("BachelorProduct.Contracts.Models.User", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -70,7 +70,7 @@ namespace BachelorProduct.Api.Migrations
                     b.ToTable("Users");
                 });
 
-            modelBuilder.Entity("BachelorProduct.Api.Models.Wishlist", b =>
+            modelBuilder.Entity("BachelorProduct.Contracts.Models.Wishlist", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -92,15 +92,15 @@ namespace BachelorProduct.Api.Migrations
                     b.ToTable("Wishlists");
                 });
 
-            modelBuilder.Entity("BachelorProduct.Api.Models.Wishlist", b =>
+            modelBuilder.Entity("BachelorProduct.Contracts.Models.Wishlist", b =>
                 {
-                    b.HasOne("BachelorProduct.Api.Models.Car", "Car")
+                    b.HasOne("BachelorProduct.Contracts.Models.Car", "Car")
                         .WithMany()
                         .HasForeignKey("CarId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("BachelorProduct.Api.Models.User", "User")
+                    b.HasOne("BachelorProduct.Contracts.Models.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)

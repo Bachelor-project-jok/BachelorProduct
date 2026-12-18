@@ -1,4 +1,4 @@
-using BachelorProduct.Api.Models;
+using BachelorProduct.Contracts.Models;
 using Microsoft.AspNetCore.Identity;
 
 namespace BachelorProduct.Api.Data;

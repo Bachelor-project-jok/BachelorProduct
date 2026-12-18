@@ -21,9 +21,7 @@ builder.Services.AddSingleton(new NamedPipeWorkerClient(
 
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("Default"))
-        // Runs on "dotnet ef database update"
-        .UseSeeding((context, _) => SeedData.Seed((AppDbContext)context)));
+    options.UseSqlite(builder.Configuration.GetConnectionString("Default")));
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
