@@ -4,7 +4,7 @@ using BachelorProduct.Contracts.WebSockets;
 
 namespace BachelorProduct.Worker.Services;
 
-public sealed class WebSocketWorkerService(IFakedllService fakedllService, ILogger<WebSocketWorkerService> logger)
+public sealed class WebSocketWorkerService(IFakedllService fakedllService, ILogger<WebSocketWorkerService> logger, IConfiguration configuration)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -78,6 +78,16 @@ public sealed class WebSocketWorkerService(IFakedllService fakedllService, ILogg
                     Email = email
                 };
             }
+            case "BenchmarkEcho" when BenchmarkEchoData.Enabled(configuration):
+                return new WorkerWebSocketResponse
+                {
+                    Success = true,
+                    Items = BenchmarkEchoData.Cars.Select(item => new WorkerWebSocketItem
+                    {
+                        Id = item.Id, Manufacturer = item.Manufacturer, Name = item.Name,
+                        Price = item.Price, Year = item.Year
+                    }).ToList()
+                };
             default:
                 throw new InvalidOperationException($"Unknown WebSocket operation '{request.Operation}'.");
         }

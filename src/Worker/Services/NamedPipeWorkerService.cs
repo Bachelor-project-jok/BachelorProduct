@@ -11,6 +11,7 @@ public sealed class NamedPipeWorkerService : BackgroundService
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly IFakedllService _fakedllService;
     private readonly ILogger<NamedPipeWorkerService> _logger;
+    private readonly IConfiguration _configuration;
     private readonly string _pipeName;
 
     public NamedPipeWorkerService(
@@ -20,6 +21,7 @@ public sealed class NamedPipeWorkerService : BackgroundService
     {
         _fakedllService = fakedllService;
         _logger = logger;
+        _configuration = configuration;
         _pipeName = configuration["Worker:NamedPipeName"] ?? DefaultPipeName;
     }
 
@@ -106,6 +108,16 @@ public sealed class NamedPipeWorkerService : BackgroundService
                     Email = email
                 };
             }
+            case "BenchmarkEcho" when BenchmarkEchoData.Enabled(_configuration):
+                return new WorkerPipeResponse
+                {
+                    Success = true,
+                    Items = BenchmarkEchoData.Cars.Select(item => new WorkerPipeItem
+                    {
+                        Id = item.Id, Manufacturer = item.Manufacturer, Name = item.Name,
+                        Price = item.Price, Year = item.Year
+                    }).ToList()
+                };
             default:
                 throw new InvalidOperationException($"Unknown named-pipe operation '{request.Operation}'.");
         }

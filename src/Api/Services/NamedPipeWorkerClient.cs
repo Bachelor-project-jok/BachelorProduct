@@ -10,6 +10,7 @@ public sealed class NamedPipeWorkerClient(IConfiguration configuration) : IWorke
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly string _pipeName = configuration["Worker:NamedPipeName"] ?? "bachelorproduct-worker";
+    private readonly int _connectTimeoutMs = configuration.GetValue("Worker:ConnectTimeoutMs", 5_000);
 
     public async Task<GetItemsReply> GetItemsAsync(CancellationToken cancellationToken = default)
     {
@@ -46,13 +47,24 @@ public sealed class NamedPipeWorkerClient(IConfiguration configuration) : IWorke
         };
     }
 
+    public async Task<GetItemsReply> BenchmarkEchoAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await SendAsync(new WorkerPipeRequest { Operation = "BenchmarkEcho" }, cancellationToken);
+        var reply = new GetItemsReply();
+        reply.Cars.AddRange(response.Items.Select(item => new Car
+        {
+            Id = item.Id, Manufacturer = item.Manufacturer, Name = item.Name, Price = item.Price, Year = item.Year
+        }));
+        return reply;
+    }
+
     private async Task<WorkerPipeResponse> SendAsync(
         WorkerPipeRequest request,
         CancellationToken cancellationToken)
     {
         await using var pipe = new NamedPipeClientStream(
             ".", _pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
-        await pipe.ConnectAsync(5_000, cancellationToken);
+        await pipe.ConnectAsync(_connectTimeoutMs, cancellationToken);
 
         using var reader = new StreamReader(pipe, Encoding.UTF8, leaveOpen: true);
         await using var writer = new StreamWriter(pipe, new UTF8Encoding(false), leaveOpen: true);

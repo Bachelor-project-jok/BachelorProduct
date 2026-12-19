@@ -7,9 +7,21 @@ namespace BachelorProduct.Worker.Services
     public class GrpcWorkerService : Contracts.V1.Worker.WorkerBase
     {
         private readonly IFakedllService _fakedllService;
-        public GrpcWorkerService(IFakedllService fakedllService)
+        private readonly IConfiguration _configuration;
+        public GrpcWorkerService(IFakedllService fakedllService, IConfiguration configuration)
         {
             _fakedllService = fakedllService;
+            _configuration = configuration;
+        }
+
+        public override Task<GetItemsReply> BenchmarkEcho(EmptyRequest request, ServerCallContext context)
+        {
+            if (!BenchmarkEchoData.Enabled(_configuration))
+                throw new RpcException(new Status(StatusCode.Unimplemented, "Benchmark operation is disabled."));
+            var reply = new GetItemsReply();
+            foreach (var item in BenchmarkEchoData.Cars)
+                reply.Cars.Add(new Car { Id = item.Id, Manufacturer = item.Manufacturer, Name = item.Name, Price = item.Price, Year = item.Year });
+            return Task.FromResult(reply);
         }
 
         public override async Task<GetItemsReply> GetItems(EmptyRequest request, Grpc.Core.ServerCallContext context)
