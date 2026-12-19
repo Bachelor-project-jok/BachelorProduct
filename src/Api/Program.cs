@@ -1,5 +1,6 @@
 using BachelorProduct.Api.Data;
 using BachelorProduct.Api.Services;
+using BachelorProduct.Api.Services.TokenServices;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;

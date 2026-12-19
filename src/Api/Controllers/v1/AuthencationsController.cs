@@ -1,4 +1,5 @@
 using BachelorProduct.Api.Services;
+using BachelorProduct.Api.Services.TokenServices;
 using BachelorProduct.Contracts.V1;
 using Grpc.Core;
 using Microsoft.AspNetCore.Authorization;
@@ -43,7 +44,7 @@ public class AuthencationsController : ControllerBase
         }
     }
 
-    [HttpPost("token")]
+    [HttpPost("tokens")]
     [ProducesResponseType(typeof(LoginReply), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(LoginReply), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]

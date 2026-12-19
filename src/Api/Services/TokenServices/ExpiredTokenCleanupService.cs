@@ -1,7 +1,7 @@
 ﻿using BachelorProduct.Api.Data;
 using Microsoft.EntityFrameworkCore;
 
-namespace BachelorProduct.Api.Services
+namespace BachelorProduct.Api.Services.TokenServices
 {
     public class ExpiredTokenCleanupService :BackgroundService
     {

@@ -1,4 +1,4 @@
-﻿namespace BachelorProduct.Api.Services
+﻿namespace BachelorProduct.Api.Services.TokenServices
 {
     public interface ITokenBlacklist
     {

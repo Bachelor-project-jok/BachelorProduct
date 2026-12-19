@@ -2,7 +2,7 @@
 using BachelorProduct.Contracts.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace BachelorProduct.Api.Services
+namespace BachelorProduct.Api.Services.TokenServices
 {
     public class TokenBlacklist(AppDbContext dbContext) : ITokenBlacklist
     {
