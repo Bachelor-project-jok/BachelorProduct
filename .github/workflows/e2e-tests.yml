@@ -59,7 +59,8 @@ jobs:
             -PassThru `
             -RedirectStandardOutput "$env:RUNNER_TEMP\api.stdout.log" `
             -RedirectStandardError "$env:RUNNER_TEMP\api.stderr.log"
-          api.Id|Set-Content"env:RUNNER_TEMP\api.pid"
+          $apiId = $api | Select-Object -ExpandProperty Id
+          Set-Content -Path "$env:RUNNER_TEMP\api.pid" -Value $apiId
 
 
       - name: Wait for API
@@ -90,10 +91,11 @@ jobs:
         run: |
           pidFile="env:RUNNER_TEMP\api.pid"
           if (Test-Path $pidFile) {
-            $apiPid = [int](Get-Content $pidFile)
+            $apiPid = Get-Content -Path $pidFile
             $process = Get-Process -Id $apiPid -ErrorAction SilentlyContinue
             if ($null -ne $process) {
               Stop-Process -Id $apiPid -Force
             }
           }
+
 
