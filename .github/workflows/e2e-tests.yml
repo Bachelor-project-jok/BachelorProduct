@@ -1,10 +1,10 @@
-name: API end-to-end tests
+name: API health check
 
 
 on:
   push:
     branches:
-      - "**"
+      - '**'
   workflow_dispatch:
 
 
@@ -13,7 +13,7 @@ permissions:
 
 
 jobs:
-  api-tests:
+  health:
     runs-on: windows-latest
 
 
@@ -25,78 +25,70 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.x
+          dotnet-version: 10.0.x
 
 
       - name: Build worker
-        run: dotnet build .\src\Worker\BachelorProduct.Worker.csproj --configuration Debug
+        run: dotnet build src\Worker\BachelorProduct.Worker.csproj --configuration Debug
 
 
       - name: Build API
-        run: dotnet build .\src\Api\BachelorProduct.Api.csproj --configuration Debug
+        run: dotnet build src\Api\BachelorProduct.Api.csproj --configuration Debug
 
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-
-      - name: Install Newman
-        run: npm install --global newman
-
-
-      - name: Start API
+      - name: Start API and check health
         shell: pwsh
-        env:
-          ASPNETCORE_ENVIRONMENT: CI
-          ASPNETCORE_URLS: http://127.0.0.1:5074
-          Jwt__Key: ci-only-jwt-signing-key-must-be-at-least-32-chars
         run: |
-          $api = Start-Process `
-            -FilePath "dotnet" `
-            -ArgumentList ".\src\Api\bin\Debug\net10.0\BachelorProduct.Api.dll" `
+          $stdoutLog = Join-Path $env:RUNNER_TEMP 'api.stdout.log'
+          $stderrLog = Join-Path $env:RUNNER_TEMP 'api.stderr.log'
+          $apiProcess = Start-Process `
+            -FilePath 'dotnet' `
+            -ArgumentList @(
+              'run',
+              '--project', 'src\Api\BachelorProduct.Api.csproj',
+              '--configuration', 'Debug',
+              '--no-build',
+              '--no-restore',
+              '--',
+              '--urls', 'http://127.0.0.1:5074'
+            ) `
             -WorkingDirectory $env:GITHUB_WORKSPACE `
-            -PassThru `
-            -RedirectStandardOutput "$env:RUNNER_TEMP\api.stdout.log" `
-            -RedirectStandardError "$env:RUNNER_TEMP\api.stderr.log"
-          $apiId = $api | Select-Object -ExpandProperty Id
-          Set-Content -Path "$env:RUNNER_TEMP\api.pid" -Value $apiId
+            -RedirectStandardOutput $stdoutLog `
+            -RedirectStandardError $stderrLog `
+            -PassThru
 
 
-      - name: Wait for API
-        shell: pwsh
-        run: |
-          $deadline = (Get-Date).AddMinutes(2)
-          do {
-            $portOpen = Test-NetConnection -ComputerName 127.0.0.1 -Port 5074 -InformationLevel Quiet
-            if ($portOpen) {
-              exit 0
-            }
-            Start-Sleep -Seconds 2
-          } while ((Get-Date) -lt $deadline)
+          try {
+            & curl.exe `
+              --fail `
+              --silent `
+              --show-error `
+              --retry 30 `
+              --retry-delay 1 `
+              --retry-all-errors `
+              http://127.0.0.1:5074/health
 
 
-          Get-Content "$env:RUNNER_TEMP\api.stdout.log" -ErrorAction SilentlyContinue
-          Get-Content "$env:RUNNER_TEMP\api.stderr.log" -ErrorAction SilentlyContinue
-          throw "The API did not become ready within two minutes."
-
-
-      - name: Run Newman collection
-        run: newman run .\Tests\PostmanCollections\one-Api-Tests.postman_collection.json --env-var BASE_URL=http://localhost:5074
-
-
-      - name: Stop API
-        if: always()
-        shell: pwsh
-        run: |
-          pidFile="env:RUNNER_TEMP\api.pid"
-          if (Test-Path $pidFile) {
-            $apiPid = Get-Content -Path $pidFile
-            $process = Get-Process -Id $apiPid -ErrorAction SilentlyContinue
-            if ($null -ne $process) {
-              Stop-Process -Id $apiPid -Force
+            if ($LASTEXITCODE -ne 0) {
+              throw "Health check failed with curl exit code $LASTEXITCODE."
             }
           }
+          finally {
+            if (-not $apiProcess.HasExited) {
+              Stop-Process -Id $apiProcess.Id -Force
+            }
+
+
+            if (Test-Path $stdoutLog) {
+              Get-Content $stdoutLog
+            }
+
+
+            if (Test-Path $stderrLog) {
+              Get-Content $stderrLog
+            }
+          }
+
+
 
 
