@@ -36,10 +36,6 @@ jobs:
         run: dotnet build .\src\Api\BachelorProduct.Api.csproj --configuration Debug
 
 
-      - name: Create HTTPS development certificate
-        run: dotnet dev-certs https --trust
-
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -53,7 +49,8 @@ jobs:
       - name: Start API
         shell: pwsh
         env:
-          ASPNETCORE_ENVIRONMENT: Development
+          ASPNETCORE_ENVIRONMENT: CI
+          ASPNETCORE_URLS: http://127.0.0.1:5074
           Jwt__Key: ci-only-jwt-signing-key-must-be-at-least-32-chars
         run: |
           $api = Start-Process `
@@ -72,7 +69,7 @@ jobs:
         run: |
           $deadline = (Get-Date).AddMinutes(2)
           do {
-            $portOpen = Test-NetConnection -ComputerName 127.0.0.1 -Port 7124 -InformationLevel Quiet
+            $portOpen = Test-NetConnection -ComputerName 127.0.0.1 -Port 5074 -InformationLevel Quiet
             if ($portOpen) {
               exit 0
             }
@@ -86,7 +83,7 @@ jobs:
 
 
       - name: Run Newman collection
-        run: newman run .\Tests\PostmanCollections\one-Api-Tests.postman_collection.json --env-var BASE_URL=https://localhost:7124 --insecure
+        run: newman run .\Tests\PostmanCollections\one-Api-Tests.postman_collection.json --env-var BASE_URL=http://localhost:5074
 
 
       - name: Stop API

@@ -64,7 +64,7 @@
   "variable": [
     {
       "key": "BASE_URL",
-      "value": "https://localhost:7124"
+      "value": "http://localhost:5074"
     }
   ]
 }
