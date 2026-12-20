@@ -38,6 +38,8 @@ jobs:
 
       - name: Start API and check health
         shell: pwsh
+        env:
+          Jwt__Key: ${{ secrets.JWT_KEY }}
         run: |
           $stdoutLog = Join-Path $env:RUNNER_TEMP 'api.stdout.log'
           $stderrLog = Join-Path $env:RUNNER_TEMP 'api.stderr.log'
