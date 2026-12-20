@@ -90,11 +90,8 @@ builder.Services.AddSingleton<WorkerHost>();
 builder.Services.AddHostedService(
     services => services.GetRequiredService<WorkerHost>());
 //builder.Services.AddSingleton<IWorkerClient, NamedPipeWorkerClient>();
-//builder.Services.AddSingleton<IWorkerClient, WorkerGrpcClient>();
+//builder.Services.AddSingleton<IWorkerClient>(services => new WorkerGrpcClient(services.GetRequiredService<WorkerHost>()));
 builder.Services.AddSingleton<IWorkerClient, WebSocketWorkerClient>();
-
-
-
 
 var app = builder.Build();
 

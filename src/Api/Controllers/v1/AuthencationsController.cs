@@ -49,6 +49,23 @@ public class AuthencationsController : ControllerBase
             return WorkerUnavailable(exception);
         }
     }
+    [HttpGet("users")]
+    //[Authorize]
+    [ProducesResponseType(typeof(GetItemsReply), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    [ResponseCache(NoStore = true)]
+    public async Task<IActionResult> GetUsers(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var reply = await _workerClient.GetUsersAsync(cancellationToken);
+            return Ok(reply);
+        }
+        catch (RpcException exception) when (exception.StatusCode == Grpc.Core.StatusCode.Unavailable)
+        {
+            return WorkerUnavailable(exception);
+        }
+    }
 
     [HttpPost("tokens")]
     [ProducesResponseType(typeof(LoginReply), StatusCodes.Status200OK)]

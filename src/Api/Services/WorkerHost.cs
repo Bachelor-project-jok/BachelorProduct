@@ -117,10 +117,15 @@ namespace BachelorProduct.Api.Services
                     new EmptyRequest(),
                     cancellationToken: cancellationToken);
 
+                var startupUsers = await candidateClient.GetUsersAsync(
+                    new EmptyRequest(),
+                    cancellationToken: cancellationToken);
+
                 channel = candidateChannel;
                 client = candidateClient;
-                Console.WriteLine($"Worker returned {startupItems.Cars.Count} items during startup.");
-                
+                Console.WriteLine($"Worker returned {startupItems.Cars.Count} cars during startup.");
+                Console.WriteLine($"Worker returned {startupUsers.Users.Count} users during startup.");
+
                 using var scope = _scopeFactory.CreateScope();
                 var carService = scope.ServiceProvider.GetRequiredService<CarService>();
                 await carService.SaveCarsAsync(startupItems.Cars, cancellationToken);
@@ -157,17 +162,3 @@ namespace BachelorProduct.Api.Services
         }
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-

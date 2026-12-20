@@ -79,3 +79,21 @@ extern "C" int APIENTRY GetDataCount()
 {
     return dataCount;
 }
+
+extern "C" const DbUser* APIENTRY GetUsers()
+{
+    static DbUser publicUsers[sizeof(users) / sizeof(User)];
+
+
+    for (int i = 0; i < sizeof(users) / sizeof(User); i++)
+    {
+        publicUsers[i].userId = users[i].userId;
+        std::strncpy(publicUsers[i].username, users[i].username, sizeof(publicUsers[i].username) - 1);
+        publicUsers[i].username[sizeof(publicUsers[i].username) - 1] = '\0';
+        std::strncpy(publicUsers[i].email, users[i].email, sizeof(publicUsers[i].email) - 1);
+        publicUsers[i].email[sizeof(publicUsers[i].email) - 1] = '\0';
+    }
+
+
+    return publicUsers;
+}

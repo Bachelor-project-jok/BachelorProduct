@@ -1,15 +1,11 @@
 ﻿using BachelorProduct.Contracts.V1;
 
-
 namespace BachelorProduct.Api.Services;
-
-
 
 public sealed class WorkerGrpcClient : IWorkerClient
 {
     private readonly WorkerHost? _workerHost;
     private readonly Worker.WorkerClient? _directClient;
-
 
     public WorkerGrpcClient(WorkerHost workerHost)
     {
@@ -21,7 +17,6 @@ public sealed class WorkerGrpcClient : IWorkerClient
     private Worker.WorkerClient Client => _directClient ?? _workerHost?.Client
         ?? throw new InvalidOperationException("No gRPC worker client is configured.");
 
-
     public Task<GetItemsReply> GetItemsAsync(
         CancellationToken cancellationToken = default)
     {
@@ -30,6 +25,13 @@ public sealed class WorkerGrpcClient : IWorkerClient
             cancellationToken: cancellationToken).ResponseAsync;
     }
 
+    public Task<GetUsersReply> GetUsersAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return Client.GetUsersAsync(
+            new EmptyRequest(),
+            cancellationToken: cancellationToken).ResponseAsync;
+    }
 
     public Task<LoginReply> LoginAsync(
         string username,
@@ -48,5 +50,3 @@ public sealed class WorkerGrpcClient : IWorkerClient
     public Task<GetItemsReply> BenchmarkEchoAsync(CancellationToken cancellationToken = default) =>
         Client.BenchmarkEchoAsync(new EmptyRequest(), cancellationToken: cancellationToken).ResponseAsync;
 }
-
-

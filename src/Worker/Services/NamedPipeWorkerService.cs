@@ -92,6 +92,20 @@ public sealed class NamedPipeWorkerService : BackgroundService
                     }).ToList()
                 };
             }
+            case "GetUsers":
+            {
+                var users = await _fakedllService.GetAllUsers();
+                return new WorkerPipeResponse
+                {
+                    Success = true,
+                    Users = users.Select(user => new WorkerPipeUser
+                    {
+                        Id = user.Id,
+                        Username = user.Username,
+                        Email = user.Email
+                    }).ToList()
+                };
+            }
             case "Login":
             {
                 var authenticated = _fakedllService.Login(

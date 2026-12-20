@@ -27,6 +27,19 @@ public sealed class NamedPipeWorkerClient(IConfiguration configuration) : IWorke
         return reply;
     }
 
+    public async Task<GetUsersReply> GetUsersAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await SendAsync(new WorkerPipeRequest { Operation = "GetUsers" }, cancellationToken);
+        var reply = new GetUsersReply();
+        reply.Users.AddRange(response.Users.Select(user => new User
+        {
+            Id = user.Id,
+            Username = user.Username,
+            Email = user.Email
+        }));
+        return reply;
+    }
+
     public async Task<LoginReply> LoginAsync(
         string username,
         string password,
