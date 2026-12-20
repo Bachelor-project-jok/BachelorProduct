@@ -6,5 +6,6 @@ namespace BachelorProduct.Api.Services
     {
         Task<GetItemsReply> GetItemsAsync(CancellationToken cancellationToken = default);
         Task<LoginReply> LoginAsync(string username, string password, CancellationToken cancellationToken = default);
+        Task<GetItemsReply> BenchmarkEchoAsync(CancellationToken cancellationToken = default);
     }
 }

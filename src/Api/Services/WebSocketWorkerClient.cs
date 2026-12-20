@@ -47,6 +47,17 @@ public sealed class WebSocketWorkerClient(IConfiguration configuration) : IWorke
         };
     }
 
+    public async Task<GetItemsReply> BenchmarkEchoAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await SendAsync(new WorkerWebSocketRequest { Operation = "BenchmarkEcho" }, cancellationToken);
+        var reply = new GetItemsReply();
+        reply.Cars.AddRange(response.Items.Select(item => new Car
+        {
+            Id = item.Id, Manufacturer = item.Manufacturer, Name = item.Name, Price = item.Price, Year = item.Year
+        }));
+        return reply;
+    }
+
     private async Task<WorkerWebSocketResponse> SendAsync(
         WorkerWebSocketRequest request,
         CancellationToken cancellationToken)

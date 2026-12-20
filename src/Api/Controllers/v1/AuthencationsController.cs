@@ -1,19 +1,26 @@
 using BachelorProduct.Api.Services;
+using BachelorProduct.Api.Services.TokenServices;
 using BachelorProduct.Contracts.V1;
 using Grpc.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace BachelorProduct.Api.Controllers.v1;
 
 [ApiController]
-[Route("api/v1")]
+[Route("api/v1/[controller]")]
 public class AuthencationsController : ControllerBase
 {
     private readonly IWorkerClient _workerClient;
     private readonly JwtService _jwtService;
+    private readonly ITokenBlacklist _tokenBlacklist;
     private readonly UserService _userService;
 
+    public AuthencationsController(
+        IWorkerClient workerGrpcClient, 
+        JwtService jwtService,
+        ITokenBlacklist tokenBlacklist)
     public AuthencationsController(
         IWorkerClient workerGrpcClient,
         JwtService jwtService,
@@ -21,6 +28,7 @@ public class AuthencationsController : ControllerBase
     {
         _workerClient = workerGrpcClient;
         _jwtService = jwtService;
+        _tokenBlacklist = tokenBlacklist;
         _userService = userService;
     }
 
@@ -42,12 +50,12 @@ public class AuthencationsController : ControllerBase
         }
     }
 
-    [HttpPost("authencations")]
+    [HttpPost("tokens")]
     [ProducesResponseType(typeof(LoginReply), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(LoginReply), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     [ResponseCache(NoStore = true)]
-    public async Task<IActionResult> Authencations(
+    public async Task<IActionResult> Login(
         [FromBody] LoginRequest request,
         CancellationToken cancellationToken)
     {
@@ -75,6 +83,34 @@ public class AuthencationsController : ControllerBase
         {
             return WorkerUnavailable(exception);
         }
+    }
+
+    // Having JWT id as url parameter seems waistfull. howerver using /auth/logout contravene REST naming conventions by expressing operations/processes rather than resources
+    [Authorize]
+    [HttpPost("tokens/{jwtId}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+    [ResponseCache(NoStore = true)]
+    public async Task<IActionResult> Logout(string jwtId)
+    {
+        // Get ID from token jti claim
+        var tokenJti = User.FindFirst("jti")?.Value;
+
+        // Ensure URL parameter Id matched Id in token
+        if (tokenJti == null || tokenJti != jwtId)
+            return Forbid();
+
+        var expiryClaim = User.FindFirst("exp")?.Value;
+        if (expiryClaim == null || !long.TryParse(expiryClaim, out var exp))
+            return BadRequest(new { message = "Token expiry claim is missing or invalid." });
+
+        var expiry = DateTimeOffset.FromUnixTimeSeconds(exp).UtcDateTime;
+        await _tokenBlacklist.RevokeAsync(tokenJti, expiry);
+
+        return Ok(new { message = "Logged out successfully." });
     }
 
     private ObjectResult WorkerUnavailable(Exception exception) =>
