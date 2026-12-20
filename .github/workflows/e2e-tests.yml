@@ -36,6 +36,10 @@ jobs:
         run: dotnet build .\src\Api\BachelorProduct.Api.csproj --configuration Debug
 
 
+      - name: Create HTTPS development certificate
+        run: dotnet dev-certs https --trust
+
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -54,7 +58,7 @@ jobs:
         run: |
           $api = Start-Process `
             -FilePath "dotnet" `
-            -ArgumentList "run --project .\src\Api\BachelorProduct.Api.csproj --configuration Debug --no-build --launch-profile https" `
+            -ArgumentList ".\src\Api\bin\Debug\net10.0\BachelorProduct.Api.dll" `
             -WorkingDirectory $env:GITHUB_WORKSPACE `
             -PassThru `
             -RedirectStandardOutput "$env:RUNNER_TEMP\api.stdout.log" `
@@ -68,7 +72,7 @@ jobs:
         run: |
           $deadline = (Get-Date).AddMinutes(2)
           do {
-            $portOpen = Test-NetConnection -ComputerName localhost -Port 7124 -InformationLevel Quiet
+            $portOpen = Test-NetConnection -ComputerName 127.0.0.1 -Port 7124 -InformationLevel Quiet
             if ($portOpen) {
               exit 0
             }
