@@ -6,6 +6,7 @@ package contrcats;
 
 service Worker{
     rpc GetItems(EmptyRequest) returns (GetItemsReply);
+    rpc GetUsers(EmptyRequest) returns (GetUsersReply);
     rpc Login(LoginRequest) returns (LoginReply);
     rpc BenchmarkEcho(EmptyRequest) returns (GetItemsReply);
 }
@@ -32,6 +33,16 @@ message Car {
 
 } 
 
+message User {
+    int32 id = 1;
+    string username = 2;
+    string email = 3;
+}
+
 message GetItemsReply {
     repeated Car cars = 1;
+}
+
+message GetUsersReply {
+    repeated User users = 1;
 }

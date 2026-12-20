@@ -2,4 +2,5 @@ LIBRARY fakedll
 EXPORTS
     GetDataFromDb
     GetDataCount
+    GetUsers
     Login

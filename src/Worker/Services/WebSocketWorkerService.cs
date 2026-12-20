@@ -63,6 +63,20 @@ public sealed class WebSocketWorkerService(IFakedllService fakedllService, ILogg
                     }).ToList()
                 };
             }
+            case "GetUsers":
+            {
+                var users = await fakedllService.GetAllUsers();
+                return new WorkerWebSocketResponse
+                {
+                    Success = true,
+                    Users = users.Select(user => new WorkerWebSocketUser
+                    {
+                        Id = user.Id,
+                        Username = user.Username,
+                        Email = user.Email
+                    }).ToList()
+                };
+            }
             case "Login":
             {
                 var authenticated = fakedllService.Login(

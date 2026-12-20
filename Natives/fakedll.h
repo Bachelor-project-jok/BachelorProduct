@@ -13,10 +13,21 @@ struct DbCar
     int year;
 };
 
+struct DbUser
+{
+    int userId;
+    char username[32];
+    char email[64];
+};
+
 // Returns a pointer to three items owned by the DLL.
 extern "C" const DbCar* APIENTRY GetDataFromDb();
 
 extern "C" int APIENTRY GetDataCount();
+
+// Returns a pointer to all users without their passwords.
+extern "C" const DbUser* APIENTRY GetUsers();
+
 
 // Returns TRUE for correct credentials and sets userId and email. userId will be 0 on failure.
 extern "C" BOOL APIENTRY Login(
