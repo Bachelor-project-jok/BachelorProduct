@@ -15,6 +15,7 @@ public sealed class WorkerPipeResponse
     public int UserId { get; set; }
     public string Email { get; set; } = string.Empty;
     public List<WorkerPipeItem> Items { get; set; } = [];
+    public List<WorkerPipeUser> Users { get; set; } = [];
 }
 
 public sealed class WorkerPipeItem
@@ -24,4 +25,11 @@ public sealed class WorkerPipeItem
     public string Name { get; set; } = string.Empty;
     public int Price { get; set; }
     public int Year { get; set; }
+}
+
+public sealed class WorkerPipeUser
+{
+    public int Id { get; set; }
+    public string Username { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
 }

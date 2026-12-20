@@ -17,8 +17,21 @@ namespace BachelorProduct.Worker.Natives
             public int Year;
         }
 
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
+        internal struct DbUser
+        {
+            public int UserId;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+            public string Username;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)]
+            public string Email;
+        }
+
         [DllImport(DLL_NAME, ExactSpelling = true, CallingConvention = CallingConvention.StdCall)]
         internal static extern int GetDataCount();
+
+        [DllImport(DLL_NAME, ExactSpelling = true, CallingConvention = CallingConvention.StdCall)]
+        internal static extern IntPtr GetUsers();
 
         /// <summary>
         ///

@@ -7,6 +7,7 @@ namespace BachelorProduct.Worker.Services
     public interface IFakedllService
     {
         Task<IReadOnlyList<Car>> GetAllCars();
+        Task<IReadOnlyList<User>> GetAllUsers();
         bool Login(string username, string password, out int userId, out string email);
     }
 
@@ -41,6 +42,37 @@ namespace BachelorProduct.Worker.Services
             }
             return items;
         }
+
+        public Task<IReadOnlyList<User>> GetAllUsers()
+        {
+            IntPtr data = Fakedll.GetUsers();
+            if (data == IntPtr.Zero)
+            {
+                throw new InvalidOperationException("GetUsers returned a null pointer.");
+            }
+
+
+            const int userCount = 3;
+            int itemSize = Marshal.SizeOf<Fakedll.DbUser>();
+            var users = new List<User>(userCount);
+
+
+            for (int i = 0; i < userCount; i++)
+            {
+                IntPtr itemAddress = IntPtr.Add(data, i * itemSize);
+                Fakedll.DbUser item = Marshal.PtrToStructure<Fakedll.DbUser>(itemAddress);
+                users.Add(new User
+                {
+                    Id = item.UserId,
+                    Username = item.Username,
+                    Email = item.Email
+                });
+            }
+
+
+            return Task.FromResult<IReadOnlyList<User>>(users);
+        }
+
         public bool Login(string username, string password, out int userId, out string email)
         {
             bool authenticated = Fakedll.Login(username, password, out userId, out IntPtr emailPointer);

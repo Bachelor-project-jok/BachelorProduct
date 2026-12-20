@@ -44,6 +44,25 @@ namespace BachelorProduct.Worker.Services
             return reply;
         }
 
+        public override async Task<GetUsersReply> GetUsers(EmptyRequest request, ServerCallContext context)
+        {
+            var users = await _fakedllService.GetAllUsers();
+            var reply = new GetUsersReply();
+
+
+            foreach (var item in users)
+            {
+                reply.Users.Add(new User
+                {
+                    Id = item.Id,
+                    Username = item.Username,
+                    Email = item.Email
+                });
+            }
+
+            return reply;
+        }
+
         public override Task<LoginReply> Login(LoginRequest request, ServerCallContext context)
         {
             bool authenticated = _fakedllService.Login(request.Username, request.Password, out int userId, out string email);
