@@ -1,0 +1,99 @@
+name: API end-to-end tests
+
+
+on:
+  push:
+    branches:
+      - "**"
+  workflow_dispatch:
+
+
+permissions:
+  contents: read
+
+
+jobs:
+  api-tests:
+    runs-on: windows-latest
+
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.x
+
+
+      - name: Build worker
+        run: dotnet build .\src\Worker\BachelorProduct.Worker.csproj --configuration Debug
+
+
+      - name: Build API
+        run: dotnet build .\src\Api\BachelorProduct.Api.csproj --configuration Debug
+
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+
+      - name: Install Newman
+        run: npm install --global newman
+
+
+      - name: Start API
+        shell: pwsh
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+          Jwt__Key: ci-only-jwt-signing-key-must-be-at-least-32-chars
+        run: |
+          $api = Start-Process `
+            -FilePath "dotnet" `
+            -ArgumentList "run --project .\src\Api\BachelorProduct.Api.csproj --configuration Debug --no-build --launch-profile https" `
+            -WorkingDirectory $env:GITHUB_WORKSPACE `
+            -PassThru `
+            -RedirectStandardOutput "$env:RUNNER_TEMP\api.stdout.log" `
+            -RedirectStandardError "$env:RUNNER_TEMP\api.stderr.log"
+          api.Id|Set-Content"env:RUNNER_TEMP\api.pid"
+
+
+      - name: Wait for API
+        shell: pwsh
+        run: |
+          $deadline = (Get-Date).AddMinutes(2)
+          do {
+            $portOpen = Test-NetConnection -ComputerName localhost -Port 7124 -InformationLevel Quiet
+            if ($portOpen) {
+              exit 0
+            }
+            Start-Sleep -Seconds 2
+          } while ((Get-Date) -lt $deadline)
+
+
+          Get-Content "$env:RUNNER_TEMP\api.stdout.log" -ErrorAction SilentlyContinue
+          Get-Content "$env:RUNNER_TEMP\api.stderr.log" -ErrorAction SilentlyContinue
+          throw "The API did not become ready within two minutes."
+
+
+      - name: Run Newman collection
+        run: newman run .\Tests\PostmanCollections\one-Api-Tests.postman_collection.json --env-var BASE_URL=https://localhost:7124 --insecure
+
+
+      - name: Stop API
+        if: always()
+        shell: pwsh
+        run: |
+          pidFile="env:RUNNER_TEMP\api.pid"
+          if (Test-Path $pidFile) {
+            $apiPid = [int](Get-Content $pidFile)
+            $process = Get-Process -Id $apiPid -ErrorAction SilentlyContinue
+            if ($null -ne $process) {
+              Stop-Process -Id $apiPid -Force
+            }
+          }
+
