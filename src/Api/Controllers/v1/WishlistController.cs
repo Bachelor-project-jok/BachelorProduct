@@ -47,5 +47,5 @@ public class WishlistController : ControllerBase
         return removed ? NoContent() : NotFound();
     }
 
-    private int GetUserId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    private int GetUserId() => int.Parse(User.FindFirstValue("sub")!);
 }

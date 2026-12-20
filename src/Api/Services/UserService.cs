@@ -1,6 +1,6 @@
 using BachelorProduct.Api.Data;
-using BachelorProduct.Contracts.Models;
-using Microsoft.EntityFrameworkCore;
+using BachelorProduct.Contracts.V1;
+using UserModel = BachelorProduct.Contracts.Models.User;
 
 namespace BachelorProduct.Api.Services;
 
@@ -13,24 +13,20 @@ public class UserService
         _db = db;
     }
 
-    public async Task SaveUserIfNewAsync(
-        int userId,
-        string username,
-        string email,
-        CancellationToken cancellationToken)
+    public async Task SaveUsersAsync(IEnumerable<User> users, CancellationToken cancellationToken)
     {
-        var userExists = await _db.Users.AnyAsync(user => user.Id == userId, cancellationToken);
-        if (userExists)
+        foreach (var user in users)
         {
-            return;
-        }
+            var savedUser = await _db.Users.FindAsync([user.Id], cancellationToken);
+            if (savedUser is null)
+            {
+                savedUser = new UserModel { Id = user.Id };
+                _db.Users.Add(savedUser);
+            }
 
-        _db.Users.Add(new User
-        {
-            Id = userId,
-            Username = username,
-            Email = email
-        });
+            savedUser.Username = user.Username;
+            savedUser.Email = user.Email;
+        }
 
         await _db.SaveChangesAsync(cancellationToken);
     }

@@ -15,21 +15,15 @@ public class AuthencationsController : ControllerBase
     private readonly IWorkerClient _workerClient;
     private readonly JwtService _jwtService;
     private readonly ITokenBlacklist _tokenBlacklist;
-    private readonly UserService _userService;
 
-    public AuthencationsController(
-        IWorkerClient workerGrpcClient, 
-        JwtService jwtService,
-        ITokenBlacklist tokenBlacklist)
     public AuthencationsController(
         IWorkerClient workerGrpcClient,
         JwtService jwtService,
-        UserService userService)
+        ITokenBlacklist tokenBlacklist)
     {
         _workerClient = workerGrpcClient;
         _jwtService = jwtService;
         _tokenBlacklist = tokenBlacklist;
-        _userService = userService;
     }
 
     [HttpGet("items")]
@@ -85,12 +79,6 @@ public class AuthencationsController : ControllerBase
             bool isAuthenticated = reply.Authenticated;
             if (isAuthenticated)
             {
-                await _userService.SaveUserIfNewAsync(
-                    reply.UserId,
-                    request.Username,
-                    reply.Email,
-                    cancellationToken);
-
                 string token = _jwtService.GenerateJwtToken(reply.UserId, request.Username);
                 return Ok(new { reply, token });
             }

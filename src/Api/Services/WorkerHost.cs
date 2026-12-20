@@ -129,6 +129,9 @@ namespace BachelorProduct.Api.Services
                 using var scope = _scopeFactory.CreateScope();
                 var carService = scope.ServiceProvider.GetRequiredService<CarService>();
                 await carService.SaveCarsAsync(startupItems.Cars, cancellationToken);
+
+                var userService = scope.ServiceProvider.GetRequiredService<UserService>();
+                await userService.SaveUsersAsync(startupUsers.Users, cancellationToken);
                 return true;
             }
             catch (Exception exception) when (
