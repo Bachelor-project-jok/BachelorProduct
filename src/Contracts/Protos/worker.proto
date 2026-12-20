@@ -7,6 +7,7 @@ package contrcats;
 service Worker{
     rpc GetItems(EmptyRequest) returns (GetItemsReply);
     rpc Login(LoginRequest) returns (LoginReply);
+    rpc BenchmarkEcho(EmptyRequest) returns (GetItemsReply);
 }
 
 message EmptyRequest {

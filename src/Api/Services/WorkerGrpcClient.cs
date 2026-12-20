@@ -7,7 +7,8 @@ namespace BachelorProduct.Api.Services;
 
 public sealed class WorkerGrpcClient : IWorkerClient
 {
-    private readonly WorkerHost _workerHost;
+    private readonly WorkerHost? _workerHost;
+    private readonly Worker.WorkerClient? _directClient;
 
 
     public WorkerGrpcClient(WorkerHost workerHost)
@@ -15,11 +16,16 @@ public sealed class WorkerGrpcClient : IWorkerClient
         _workerHost = workerHost;
     }
 
+    public WorkerGrpcClient(Worker.WorkerClient client) => _directClient = client;
+
+    private Worker.WorkerClient Client => _directClient ?? _workerHost?.Client
+        ?? throw new InvalidOperationException("No gRPC worker client is configured.");
+
 
     public Task<GetItemsReply> GetItemsAsync(
         CancellationToken cancellationToken = default)
     {
-        return _workerHost.Client.GetItemsAsync(
+        return Client.GetItemsAsync(
             new EmptyRequest(),
             cancellationToken: cancellationToken).ResponseAsync;
     }
@@ -30,7 +36,7 @@ public sealed class WorkerGrpcClient : IWorkerClient
         string password,
         CancellationToken cancellationToken = default)
     {
-        return _workerHost.Client.LoginAsync(
+        return Client.LoginAsync(
             new LoginRequest
             {
                 Username = username,
@@ -38,6 +44,9 @@ public sealed class WorkerGrpcClient : IWorkerClient
             },
             cancellationToken: cancellationToken).ResponseAsync;
     }
+
+    public Task<GetItemsReply> BenchmarkEchoAsync(CancellationToken cancellationToken = default) =>
+        Client.BenchmarkEchoAsync(new EmptyRequest(), cancellationToken: cancellationToken).ResponseAsync;
 }
 
 
