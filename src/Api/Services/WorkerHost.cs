@@ -1,4 +1,5 @@
-﻿using BachelorProduct.Contracts.V1;
+﻿using BachelorProduct.Api.Repositories;
+using BachelorProduct.Contracts.V1;
 using Grpc.Net.Client;
 using System.Diagnostics;
 
@@ -7,13 +8,15 @@ namespace BachelorProduct.Api.Services
     public class WorkerHost : IHostedService
     {
         private readonly IConfiguration _configuration;
+        private readonly IServiceScopeFactory _scopeFactory;
         private Process? workerProcess;
         private GrpcChannel? channel;
         private Worker.WorkerClient? client;
 
-        public WorkerHost(IConfiguration configuration)
+        public WorkerHost(IConfiguration configuration, IServiceScopeFactory scopeFactory)
         {
             _configuration = configuration;
+            _scopeFactory = scopeFactory;
         }
 
         public Worker.WorkerClient Client =>
@@ -123,6 +126,13 @@ namespace BachelorProduct.Api.Services
                 client = candidateClient;
                 Console.WriteLine($"Worker returned {startupItems.Cars.Count} cars during startup.");
                 Console.WriteLine($"Worker returned {startupUsers.Users.Count} users during startup.");
+
+                using var scope = _scopeFactory.CreateScope();
+                var carRepository = scope.ServiceProvider.GetRequiredService<CarRepository>();
+                await carRepository.SaveCarsAsync(startupItems.Cars, cancellationToken);
+
+                var userRepository = scope.ServiceProvider.GetRequiredService<UserRepository>();
+                await userRepository.SaveUsersAsync(startupUsers.Users, cancellationToken);
                 return true;
             }
             catch (Exception exception) when (

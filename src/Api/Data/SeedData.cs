@@ -1,13 +1,9 @@
 using BachelorProduct.Contracts.Models;
-using Microsoft.AspNetCore.Identity;
 
 namespace BachelorProduct.Api.Data;
 
 public static class SeedData
 {
-    // Test password shared by all seeded users. For local development only.
-    private const string TestPassword = "password123";
-
     private const int CarCount = 400;
 
     private static readonly (string Manufacturer, string[] Models)[] CarModels =
@@ -39,13 +35,9 @@ public static class SeedData
             return;
         }
 
-        var hasher = new PasswordHasher<User>();
-
         foreach (var name in new[] { "kader", "olivia", "jeppe" })
         {
-            var user = new User { Username = name, Email = $"{name}@mail.com" };
-            user.PasswordHash = hasher.HashPassword(user, TestPassword);
-            db.Users.Add(user);
+            db.Users.Add(new User { Username = name, Email = $"{name}@mail.com" });
         }
     }
 
