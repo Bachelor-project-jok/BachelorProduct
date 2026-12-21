@@ -33,3 +33,8 @@ jobs:
 
       - name: Run API tests
         run: dotnet test Tests\Tests.Api\Tests.Api.csproj --configuration Debug --verbosity normal
+        env:
+          Jwt__Key: ${{ secrets.JWT_KEY }}
+
+
+

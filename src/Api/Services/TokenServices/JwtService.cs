@@ -23,11 +23,20 @@ namespace BachelorProduct.Api.Services.TokenServices
 
         public string GenerateJwtToken(int userId, string username)
         {
+            if (userId <= 0)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(userId),
+                    userId,
+                    "User ID must be greater than zero.");
+            }
+
+            ArgumentException.ThrowIfNullOrWhiteSpace(username);
+
             var claims = new[]
             {
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
                 new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()),
-                new Claim(JwtRegisteredClaimNames.UniqueName, username),
                 new Claim(ClaimTypes.Name, username)
             };
             var key = new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(_options.Key));
