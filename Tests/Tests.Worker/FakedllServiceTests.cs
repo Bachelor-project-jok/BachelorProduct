@@ -73,21 +73,36 @@ public class FakedllServiceTests
 
 
     [Fact]
-    public void Login_ReturnsAuthenticationResultAndUserDetails()
+    public void Login_WithCorrectCredentials_ReturnsAuthenticatedUserDetails()
     {
         var service = new FakedllService();
 
 
         var authenticated = service.Login("user1", "password1", out var userId, out var email);
-        var rejected = service.Login("user1", "wrong-password", out var rejectedUserId, out var rejectedEmail);
 
 
         Assert.True(authenticated);
         Assert.Equal(13548472, userId);
         Assert.Equal("user1@example.com", email);
-        Assert.False(rejected);
-        Assert.Equal(0, rejectedUserId);
-        Assert.Equal(string.Empty, rejectedEmail);
+    }
+
+
+    [Fact]
+    public void Login_WithWrongCredentials_ReturnsRejectedResult()
+    {
+        var service = new FakedllService();
+
+
+        var authenticated = service.Login(
+            "user1",
+            "wrong-password",
+            out var userId,
+            out var email);
+
+
+        Assert.False(authenticated);
+        Assert.Equal(0, userId);
+        Assert.Equal(string.Empty, email);
     }
 }
 

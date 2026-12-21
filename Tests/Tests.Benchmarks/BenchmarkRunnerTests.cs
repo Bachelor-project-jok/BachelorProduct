@@ -30,6 +30,19 @@ public class BenchmarkRunnerTests
     }
 
 
+    [Fact]
+    public void Percentile_ReturnsMaximumValueAt100thPercentile()
+    {
+        var values = new[] { 12d, 24d, 36d, 48d };
+
+
+        var result = InvokePercentile(values, 1.0);
+
+
+        Assert.Equal(48, result);
+    }
+
+
     private static double InvokePercentile(double[] sortedValues, double percentile)
     {
         var runnerType = typeof(BenchmarkConfiguration).Assembly.GetType(

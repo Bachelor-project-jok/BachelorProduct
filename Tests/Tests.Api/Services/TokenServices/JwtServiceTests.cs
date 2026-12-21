@@ -19,7 +19,7 @@ public class JwtServiceTests
     [Fact]
     public void GenerateJwtToken_CreatesTokenWithValidSignatureIssuerAndAudience()
     {
-        var service = CreateService(expirationMinutes: 5);
+        var service = CreateService(expirationMinutes: 4);
 
 
         var token = new JwtSecurityTokenHandler().ReadJwtToken(
