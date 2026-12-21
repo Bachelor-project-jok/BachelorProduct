@@ -27,7 +27,7 @@ public class AuthencationsController : ControllerBase
     }
 
     [HttpGet("items")]
-    //[Authorize]
+    [Authorize]
     [ProducesResponseType(typeof(GetItemsReply), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     [ResponseCache(NoStore = true)]
@@ -44,7 +44,7 @@ public class AuthencationsController : ControllerBase
         }
     }
     [HttpGet("users")]
-    //[Authorize]
+    [Authorize]
     [ProducesResponseType(typeof(GetItemsReply), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     [ResponseCache(NoStore = true)]

@@ -1,11 +1,13 @@
 using BachelorProduct.Api.Data;
 using BachelorProduct.Contracts.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace BachelorProduct.Api.Controllers.v1;
 
 [ApiController]
+[Authorize]
 [Route("api/v1/cars")]
 public class CarsController : ControllerBase
 {

@@ -41,6 +41,21 @@ builder.Services
             ValidateLifetime = true,
             ClockSkew = TimeSpan.Zero
         };
+        // Reject tokens that were revoked by logging out
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var jti = context.Principal?.FindFirst("jti")?.Value;
+                var blacklist = context.HttpContext.RequestServices
+                    .GetRequiredService<ITokenBlacklist>();
+
+                if (jti is null || await blacklist.IsRevokedAsync(jti))
+                {
+                    context.Fail("Token has been revoked.");
+                }
+            }
+        };
     });
 
 var workerGrpcAddress = builder.Configuration["Worker:GrpcAddress"]
