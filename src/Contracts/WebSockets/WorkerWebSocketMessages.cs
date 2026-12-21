@@ -14,11 +14,11 @@ public sealed class WorkerWebSocketResponse
     public bool Authenticated { get; set; }
     public int UserId { get; set; }
     public string Email { get; set; } = string.Empty;
-    public List<WorkerWebSocketItem> Items { get; set; } = [];
+    public List<WorkerWebSocketCar> Cars { get; set; } = [];
     public List<WorkerWebSocketUser> Users { get; set; } = [];
 }
 
-public sealed class WorkerWebSocketItem
+public sealed class WorkerWebSocketCar
 {
     public int Id { get; set; }
     public string Manufacturer { get; set; } = string.Empty;

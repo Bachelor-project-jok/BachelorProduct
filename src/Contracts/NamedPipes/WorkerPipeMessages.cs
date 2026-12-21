@@ -14,11 +14,11 @@ public sealed class WorkerPipeResponse
     public bool Authenticated { get; set; }
     public int UserId { get; set; }
     public string Email { get; set; } = string.Empty;
-    public List<WorkerPipeItem> Items { get; set; } = [];
+    public List<WorkerPipeCar> Cars { get; set; } = [];
     public List<WorkerPipeUser> Users { get; set; } = [];
 }
 
-public sealed class WorkerPipeItem
+public sealed class WorkerPipeCar
 {
     public int Id { get; set; }
     public string Manufacturer { get; set; } = string.Empty;
