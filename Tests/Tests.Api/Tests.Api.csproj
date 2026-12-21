@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <UserSecretsId>BachelorProduct-Api-Development</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

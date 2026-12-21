@@ -26,10 +26,15 @@ jobs:
 
 
       - name: Set up .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
 
 
       - name: Run API tests
         run: dotnet test Tests\Tests.Api\Tests.Api.csproj --configuration Debug --verbosity normal
+        env:
+          Jwt__Key: ${{ secrets.JWT_KEY }}
+
+
+
