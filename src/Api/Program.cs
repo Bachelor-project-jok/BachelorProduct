@@ -1,4 +1,5 @@
 using BachelorProduct.Api.Data;
+using BachelorProduct.Api.Repositories;
 using BachelorProduct.Api.Services;
 using BachelorProduct.Api.Services.TokenServices;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -75,9 +76,9 @@ builder.Services.AddHostedService<ExpiredTokenCleanupService>();
 builder.Services.AddScoped<ITokenBlacklist, TokenBlacklist>();
 
 
-builder.Services.AddScoped<CarService>();
-builder.Services.AddScoped<UserService>();
-builder.Services.AddScoped<WishlistService>();
+builder.Services.AddScoped<CarRepository>();
+builder.Services.AddScoped<UserRepository>();
+builder.Services.AddScoped<WishlistRepository>();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>

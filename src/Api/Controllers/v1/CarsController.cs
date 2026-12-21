@@ -1,8 +1,7 @@
-using BachelorProduct.Api.Data;
+using BachelorProduct.Api.Repositories;
 using BachelorProduct.Contracts.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace BachelorProduct.Api.Controllers.v1;
 
@@ -11,11 +10,11 @@ namespace BachelorProduct.Api.Controllers.v1;
 [Route("api/v1/cars")]
 public class CarsController : ControllerBase
 {
-    private readonly AppDbContext _db;
+    private readonly CarRepository _carRepository;
 
-    public CarsController(AppDbContext db)
+    public CarsController(CarRepository carRepository)
     {
-        _db = db;
+        _carRepository = carRepository;
     }
 
     // Returns all cars from the SQLite database.
@@ -24,11 +23,7 @@ public class CarsController : ControllerBase
     [ProducesResponseType(typeof(List<Car>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAllCars(CancellationToken cancellationToken)
     {
-        var cars = await _db.Cars
-            .AsNoTracking()
-            .OrderBy(car => car.Id)
-            .ToListAsync(cancellationToken);
-
+        var cars = await _carRepository.GetAllCarsAsync(cancellationToken);
         return Ok(cars);
     }
 }

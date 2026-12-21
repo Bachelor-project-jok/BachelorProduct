@@ -1,4 +1,5 @@
-﻿using BachelorProduct.Contracts.V1;
+﻿using BachelorProduct.Api.Repositories;
+using BachelorProduct.Contracts.V1;
 using Grpc.Net.Client;
 using System.Diagnostics;
 
@@ -127,11 +128,11 @@ namespace BachelorProduct.Api.Services
                 Console.WriteLine($"Worker returned {startupUsers.Users.Count} users during startup.");
 
                 using var scope = _scopeFactory.CreateScope();
-                var carService = scope.ServiceProvider.GetRequiredService<CarService>();
-                await carService.SaveCarsAsync(startupItems.Cars, cancellationToken);
+                var carRepository = scope.ServiceProvider.GetRequiredService<CarRepository>();
+                await carRepository.SaveCarsAsync(startupItems.Cars, cancellationToken);
 
-                var userService = scope.ServiceProvider.GetRequiredService<UserService>();
-                await userService.SaveUsersAsync(startupUsers.Users, cancellationToken);
+                var userRepository = scope.ServiceProvider.GetRequiredService<UserRepository>();
+                await userRepository.SaveUsersAsync(startupUsers.Users, cancellationToken);
                 return true;
             }
             catch (Exception exception) when (

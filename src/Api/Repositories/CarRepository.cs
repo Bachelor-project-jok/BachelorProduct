@@ -1,18 +1,27 @@
 using BachelorProduct.Api.Data;
 using BachelorProduct.Contracts.V1;
+using Microsoft.EntityFrameworkCore;
 using CarModel = BachelorProduct.Contracts.Models.Car;
 
-namespace BachelorProduct.Api.Services;
+namespace BachelorProduct.Api.Repositories;
 
-public class CarService
+public class CarRepository
 {
     private readonly AppDbContext _db;
 
-    public CarService(AppDbContext db)
+    public CarRepository(AppDbContext db)
     {
         _db = db;
     }
-    
+
+    public async Task<List<CarModel>> GetAllCarsAsync(CancellationToken cancellationToken)
+    {
+        return await _db.Cars
+            .AsNoTracking()
+            .OrderBy(car => car.Id)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task SaveCarsAsync(IEnumerable<Car> cars, CancellationToken cancellationToken)
     {
         foreach (var car in cars)

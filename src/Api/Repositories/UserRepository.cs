@@ -2,13 +2,13 @@ using BachelorProduct.Api.Data;
 using BachelorProduct.Contracts.V1;
 using UserModel = BachelorProduct.Contracts.Models.User;
 
-namespace BachelorProduct.Api.Services;
+namespace BachelorProduct.Api.Repositories;
 
-public class UserService
+public class UserRepository
 {
     private readonly AppDbContext _db;
 
-    public UserService(AppDbContext db)
+    public UserRepository(AppDbContext db)
     {
         _db = db;
     }

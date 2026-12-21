@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using BachelorProduct.Api.Services;
+using BachelorProduct.Api.Repositories;
 using BachelorProduct.Contracts.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,19 +11,19 @@ namespace BachelorProduct.Api.Controllers.v1;
 [Route("api/v1/wishlist")]
 public class WishlistController : ControllerBase
 {
-    private readonly WishlistService _wishlistService;
+    private readonly WishlistRepository _wishlistRepository;
 
-    public WishlistController(WishlistService wishlistService)
+    public WishlistController(WishlistRepository wishlistRepository)
     {
-        _wishlistService = wishlistService;
+        _wishlistRepository = wishlistRepository;
     }
 
     [HttpGet]
     [ProducesResponseType(typeof(List<Car>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> GetWishlist(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetCarsFromWishlist(CancellationToken cancellationToken)
     {
-        var cars = await _wishlistService.GetCarsAsync(GetUserId(), cancellationToken);
+        var cars = await _wishlistRepository.GetCarsFromWishlistAsync(GetUserId(), cancellationToken);
         return Ok(cars);
     }
 
@@ -31,9 +31,9 @@ public class WishlistController : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> AddCar(int carId, CancellationToken cancellationToken)
+    public async Task<IActionResult> AddCarToWishlist(int carId, CancellationToken cancellationToken)
     {
-        var added = await _wishlistService.AddCarAsync(GetUserId(), carId, cancellationToken);
+        var added = await _wishlistRepository.AddCarToWishlistAsync(GetUserId(), carId, cancellationToken);
         return added ? NoContent() : NotFound();
     }
 
@@ -41,9 +41,9 @@ public class WishlistController : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> RemoveCar(int carId, CancellationToken cancellationToken)
+    public async Task<IActionResult> RemoveCarFromWishlist(int carId, CancellationToken cancellationToken)
     {
-        var removed = await _wishlistService.RemoveCarAsync(GetUserId(), carId, cancellationToken);
+        var removed = await _wishlistRepository.RemoveCarFromWishlistAsync(GetUserId(), carId, cancellationToken);
         return removed ? NoContent() : NotFound();
     }
 

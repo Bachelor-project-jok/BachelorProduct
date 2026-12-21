@@ -2,18 +2,18 @@ using BachelorProduct.Api.Data;
 using BachelorProduct.Contracts.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace BachelorProduct.Api.Services;
+namespace BachelorProduct.Api.Repositories;
 
-public class WishlistService
+public class WishlistRepository
 {
     private readonly AppDbContext _db;
 
-    public WishlistService(AppDbContext db)
+    public WishlistRepository(AppDbContext db)
     {
         _db = db;
     }
 
-    public async Task<List<Car>> GetCarsAsync(int userId, CancellationToken cancellationToken)
+    public async Task<List<Car>> GetCarsFromWishlistAsync(int userId, CancellationToken cancellationToken)
     {
         return await _db.Wishlists
             .AsNoTracking()
@@ -23,7 +23,7 @@ public class WishlistService
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<bool> AddCarAsync(int userId, int carId, CancellationToken cancellationToken)
+    public async Task<bool> AddCarToWishlistAsync(int userId, int carId, CancellationToken cancellationToken)
     {
         var carExists = await _db.Cars.AnyAsync(car => car.Id == carId, cancellationToken);
         if (!carExists)
@@ -43,7 +43,7 @@ public class WishlistService
         return true;
     }
 
-    public async Task<bool> RemoveCarAsync(int userId, int carId, CancellationToken cancellationToken)
+    public async Task<bool> RemoveCarFromWishlistAsync(int userId, int carId, CancellationToken cancellationToken)
     {
         var savedWishlist = await _db.Wishlists.FirstOrDefaultAsync(
             wishlist => wishlist.UserId == userId && wishlist.CarId == carId,
