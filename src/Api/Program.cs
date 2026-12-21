@@ -105,9 +105,25 @@ builder.Services.AddSwaggerGen(options =>
 builder.Services.AddSingleton<WorkerHost>();
 builder.Services.AddHostedService(
     services => services.GetRequiredService<WorkerHost>());
-//builder.Services.AddSingleton<IWorkerClient, NamedPipeWorkerClient>();
-//builder.Services.AddSingleton<IWorkerClient>(services => new WorkerGrpcClient(services.GetRequiredService<WorkerHost>()));
-builder.Services.AddSingleton<IWorkerClient, WebSocketWorkerClient>();
+
+// Worker:Transport in appsettings.json decides how the API talks to the worker
+var workerTransport = builder.Configuration["Worker:Transport"];
+switch (workerTransport)
+{
+    case "gRPC":
+        builder.Services.AddSingleton<IWorkerClient>(services =>
+            new WorkerGrpcClient(services.GetRequiredService<WorkerRpcClient>()));
+        break;
+    case "NamedPipes":
+        builder.Services.AddSingleton<IWorkerClient, NamedPipeWorkerClient>();
+        break;
+    case "WebSockets":
+        builder.Services.AddSingleton<IWorkerClient, WebSocketWorkerClient>();
+        break;
+    default:
+        throw new InvalidOperationException(
+            $"Unknown Worker:Transport '{workerTransport}'. Use gRPC, NamedPipes or WebSockets.");
+}
 
 var app = builder.Build();
 

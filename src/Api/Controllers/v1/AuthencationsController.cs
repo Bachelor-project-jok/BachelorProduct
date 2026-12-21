@@ -4,6 +4,7 @@ using BachelorProduct.Contracts.V1;
 using Grpc.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Net.WebSockets;
 using System.Security.Claims;
 
 namespace BachelorProduct.Api.Controllers.v1;
@@ -26,26 +27,26 @@ public class AuthencationsController : ControllerBase
         _tokenBlacklist = tokenBlacklist;
     }
 
-    [HttpGet("items")]
+    [HttpGet("cars")]
     [Authorize]
-    [ProducesResponseType(typeof(GetItemsReply), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(GetCarsReply), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     [ResponseCache(NoStore = true)]
-    public async Task<IActionResult> GetItems(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetCars(CancellationToken cancellationToken)
     {
         try
         {
-            var reply = await _workerClient.GetItemsAsync(cancellationToken);
+            var reply = await _workerClient.GetCarsAsync(cancellationToken);
             return Ok(reply);
         }
-        catch (RpcException exception) when (exception.StatusCode == Grpc.Core.StatusCode.Unavailable)
+        catch (Exception exception) when (IsWorkerUnavailable(exception))
         {
             return WorkerUnavailable(exception);
         }
     }
     [HttpGet("users")]
     [Authorize]
-    [ProducesResponseType(typeof(GetItemsReply), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(GetUsersReply), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     [ResponseCache(NoStore = true)]
     public async Task<IActionResult> GetUsers(CancellationToken cancellationToken)
@@ -55,7 +56,7 @@ public class AuthencationsController : ControllerBase
             var reply = await _workerClient.GetUsersAsync(cancellationToken);
             return Ok(reply);
         }
-        catch (RpcException exception) when (exception.StatusCode == Grpc.Core.StatusCode.Unavailable)
+        catch (Exception exception) when (IsWorkerUnavailable(exception))
         {
             return WorkerUnavailable(exception);
         }
@@ -84,7 +85,7 @@ public class AuthencationsController : ControllerBase
             }
             return Unauthorized(reply);
         }
-        catch (RpcException exception) when (exception.StatusCode == Grpc.Core.StatusCode.Unavailable)
+        catch (Exception exception) when (IsWorkerUnavailable(exception))
         {
             return WorkerUnavailable(exception);
         }
@@ -125,4 +126,10 @@ public class AuthencationsController : ControllerBase
             detail = exception.Message,
             status = StatusCodes.Status503ServiceUnavailable
         });
+
+    private static bool IsWorkerUnavailable(Exception exception) =>
+        exception is RpcException { StatusCode: Grpc.Core.StatusCode.Unavailable }
+            or WebSocketException
+            or TimeoutException
+            or IOException;
 }

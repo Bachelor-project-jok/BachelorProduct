@@ -12,11 +12,11 @@ public sealed class WebSocketWorkerClient(IConfiguration configuration) : IWorke
     private readonly Uri _workerAddress = new(
         configuration["Worker:WebSocketAddress"] ?? "ws://127.0.0.1:5006/worker-ws");
 
-    public async Task<GetItemsReply> GetItemsAsync(CancellationToken cancellationToken = default)
+    public async Task<GetCarsReply> GetCarsAsync(CancellationToken cancellationToken = default)
     {
-        var response = await SendAsync(new WorkerWebSocketRequest { Operation = "GetItems" }, cancellationToken);
-        var reply = new GetItemsReply();
-        reply.Cars.AddRange(response.Items.Select(item => new Car
+        var response = await SendAsync(new WorkerWebSocketRequest { Operation = "GetCars" }, cancellationToken);
+        var reply = new GetCarsReply();
+        reply.Cars.AddRange(response.Cars.Select(item => new Car
         {
             Id = item.Id,
             Manufacturer = item.Manufacturer,
@@ -60,11 +60,11 @@ public sealed class WebSocketWorkerClient(IConfiguration configuration) : IWorke
         };
     }
 
-    public async Task<GetItemsReply> BenchmarkEchoAsync(CancellationToken cancellationToken = default)
+    public async Task<GetCarsReply> BenchmarkEchoAsync(CancellationToken cancellationToken = default)
     {
         var response = await SendAsync(new WorkerWebSocketRequest { Operation = "BenchmarkEcho" }, cancellationToken);
-        var reply = new GetItemsReply();
-        reply.Cars.AddRange(response.Items.Select(item => new Car
+        var reply = new GetCarsReply();
+        reply.Cars.AddRange(response.Cars.Select(item => new Car
         {
             Id = item.Id, Manufacturer = item.Manufacturer, Name = item.Name, Price = item.Price, Year = item.Year
         }));

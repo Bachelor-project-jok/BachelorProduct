@@ -1,7 +1,6 @@
 ﻿using BachelorProduct.Api.Repositories;
-using BachelorProduct.Contracts.V1;
-using Grpc.Net.Client;
 using System.Diagnostics;
+using System.Net.WebSockets;
 
 namespace BachelorProduct.Api.Services
 {
@@ -9,18 +8,15 @@ namespace BachelorProduct.Api.Services
     {
         private readonly IConfiguration _configuration;
         private readonly IServiceScopeFactory _scopeFactory;
+        private readonly IWorkerClient _workerClient;
         private Process? workerProcess;
-        private GrpcChannel? channel;
-        private Worker.WorkerClient? client;
 
-        public WorkerHost(IConfiguration configuration, IServiceScopeFactory scopeFactory)
+        public WorkerHost(IConfiguration configuration, IServiceScopeFactory scopeFactory, IWorkerClient workerClient)
         {
             _configuration = configuration;
             _scopeFactory = scopeFactory;
+            _workerClient = workerClient;
         }
-
-        public Worker.WorkerClient Client =>
-            client ?? throw new InvalidOperationException("The worker has not started yet.");
 
         static string FindRepoRoot(string startDirectory)
         {
@@ -43,11 +39,11 @@ namespace BachelorProduct.Api.Services
 
         public async Task StartAsync(CancellationToken cancellationToken)
         {
-            var workerAddress = _configuration["Worker:GrpcAddress"] ?? "http://127.0.0.1:5005";
+            var workerTransport = _configuration["Worker:Transport"];
 
-            if (await TryConnectAsync(workerAddress, cancellationToken))
+            if (await TryConnectAsync(cancellationToken))
             {
-                Console.WriteLine($"Connected to existing worker at {workerAddress}.");
+                Console.WriteLine($"Connected to existing worker using {workerTransport}.");
                 return;
             }
 
@@ -92,9 +88,9 @@ namespace BachelorProduct.Api.Services
 
             while (!workerProcess.HasExited)
             {
-                if (await TryConnectAsync(workerAddress, cancellationToken))
+                if (await TryConnectAsync(cancellationToken))
                 {
-                    Console.WriteLine($"Started and connected to worker at {workerAddress}.");
+                    Console.WriteLine($"Started and connected to worker using {workerTransport}.");
                     return;
                 }
 
@@ -104,32 +100,23 @@ namespace BachelorProduct.Api.Services
             var error = await workerProcess.StandardError.ReadToEndAsync(cancellationToken);
             throw new InvalidOperationException(
                 string.IsNullOrWhiteSpace(error)
-                    ? "Worker exited before reporting a reachable gRPC address."
+                    ? $"Worker exited before it could be reached using {workerTransport}."
                     : $"Worker exited before starting: {error}");
         }
 
-        private async Task<bool> TryConnectAsync(string workerAddress, CancellationToken cancellationToken)
+        private async Task<bool> TryConnectAsync(CancellationToken cancellationToken)
         {
             try
             {
-                var candidateChannel = GrpcChannel.ForAddress(workerAddress);
-                var candidateClient = new Worker.WorkerClient(candidateChannel);
-                var startupItems = await candidateClient.GetItemsAsync(
-                    new EmptyRequest(),
-                    cancellationToken: cancellationToken);
+                var startupCars = await _workerClient.GetCarsAsync(cancellationToken);
+                var startupUsers = await _workerClient.GetUsersAsync(cancellationToken);
 
-                var startupUsers = await candidateClient.GetUsersAsync(
-                    new EmptyRequest(),
-                    cancellationToken: cancellationToken);
-
-                channel = candidateChannel;
-                client = candidateClient;
-                Console.WriteLine($"Worker returned {startupItems.Cars.Count} cars during startup.");
+                Console.WriteLine($"Worker returned {startupCars.Cars.Count} cars during startup.");
                 Console.WriteLine($"Worker returned {startupUsers.Users.Count} users during startup.");
 
                 using var scope = _scopeFactory.CreateScope();
                 var carRepository = scope.ServiceProvider.GetRequiredService<CarRepository>();
-                await carRepository.SaveCarsAsync(startupItems.Cars, cancellationToken);
+                await carRepository.SaveCarsAsync(startupCars.Cars, cancellationToken);
 
                 var userRepository = scope.ServiceProvider.GetRequiredService<UserRepository>();
                 await userRepository.SaveUsersAsync(startupUsers.Users, cancellationToken);
@@ -138,6 +125,8 @@ namespace BachelorProduct.Api.Services
             catch (Exception exception) when (
                 exception is Grpc.Core.RpcException
                     or HttpRequestException
+                    or WebSocketException
+                    or TimeoutException
                     or IOException
                     or OperationCanceledException)
             {
@@ -148,7 +137,6 @@ namespace BachelorProduct.Api.Services
         public async Task StopAsync(CancellationToken cancellationToken)
         {
             AppDomain.CurrentDomain.ProcessExit -= OnApiProcessExit;
-            channel?.Dispose();
             if (workerProcess is not null && !workerProcess.HasExited)
             {
                 workerProcess.Kill(entireProcessTree: true);

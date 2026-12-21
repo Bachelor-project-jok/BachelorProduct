@@ -21,17 +21,17 @@ namespace BachelorProduct.Worker.Services
                 throw new InvalidOperationException("GetDataFromDb returned  a null pointer.");
             }
 
-            // Number of items
+            // Number of cars
             int count = Fakedll.GetDataCount();
             // How many bytes one igem occupies
             int itemSize = Marshal.SizeOf<Fakedll.DbCar>();
-            var items = new List<Car>(count);
+            var cars = new List<Car>(count);
 
             for (int i = 0; i < count; i++)
             {
                 IntPtr itemAddress = IntPtr.Add(data, i * itemSize);
                 Fakedll.DbCar item = Marshal.PtrToStructure<Fakedll.DbCar>(itemAddress);
-                items.Add(new Car
+                cars.Add(new Car
                 {
                     Id = item.Id,
                     Manufacturer = item.Manufacturer,
@@ -40,7 +40,7 @@ namespace BachelorProduct.Worker.Services
                     Year = item.Year
                 });
             }
-            return items;
+            return cars;
         }
 
         public Task<IReadOnlyList<User>> GetAllUsers()

@@ -1,20 +1,34 @@
 # API configuration
 
 
+## Choose the worker transport
+
+Set `Transport` under `Worker` in `src/Api/appsettings.json`:
+
+| Transport | Value |
+| --- | --- |
+| gRPC | `gRPC` |
+| Named pipes | `NamedPipes` |
+| WebSockets | `WebSockets` |
+
+Write the value exactly as shown, including capital letters, then restart the API.
+The API does not start if the value is misspelled.
+
+
 ## JWT configuration
-No endpoint check for valid token. on GetItems() endpoint in authorization controller it is commented out.
+No endpoint check for valid token. on GetCars() endpoint in authorization controller it is commented out.
 example on how to make it need a valid token:
 ```csharp
-[HttpGet("items")]
+[HttpGet("cars")]
 [Authorize]
-[ProducesResponseType(typeof(GetItemsReply), StatusCodes.Status200OK)]
+[ProducesResponseType(typeof(GetCarsReply), StatusCodes.Status200OK)]
 [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
 [ResponseCache(NoStore = true)]
-public async Task<IActionResult> GetItems(CancellationToken cancellationToken)
+public async Task<IActionResult> GetCars(CancellationToken cancellationToken)
 {
     try
     {
-        var reply = await _workerClient.GetItemsAsync(cancellationToken);
+        var reply = await _workerClient.GetCarsAsync(cancellationToken);
         return Ok(reply);
     }
     catch (RpcException exception) when (exception.StatusCode == Grpc.Core.StatusCode.Unavailable)

@@ -12,11 +12,11 @@ public sealed class NamedPipeWorkerClient(IConfiguration configuration) : IWorke
     private readonly string _pipeName = configuration["Worker:NamedPipeName"] ?? "bachelorproduct-worker";
     private readonly int _connectTimeoutMs = configuration.GetValue("Worker:ConnectTimeoutMs", 5_000);
 
-    public async Task<GetItemsReply> GetItemsAsync(CancellationToken cancellationToken = default)
+    public async Task<GetCarsReply> GetCarsAsync(CancellationToken cancellationToken = default)
     {
-        var response = await SendAsync(new WorkerPipeRequest { Operation = "GetItems" }, cancellationToken);
-        var reply = new GetItemsReply();
-        reply.Cars.AddRange(response.Items.Select(item => new Car
+        var response = await SendAsync(new WorkerPipeRequest { Operation = "GetCars" }, cancellationToken);
+        var reply = new GetCarsReply();
+        reply.Cars.AddRange(response.Cars.Select(item => new Car
         {
             Id = item.Id,
             Manufacturer = item.Manufacturer,
@@ -60,11 +60,11 @@ public sealed class NamedPipeWorkerClient(IConfiguration configuration) : IWorke
         };
     }
 
-    public async Task<GetItemsReply> BenchmarkEchoAsync(CancellationToken cancellationToken = default)
+    public async Task<GetCarsReply> BenchmarkEchoAsync(CancellationToken cancellationToken = default)
     {
         var response = await SendAsync(new WorkerPipeRequest { Operation = "BenchmarkEcho" }, cancellationToken);
-        var reply = new GetItemsReply();
-        reply.Cars.AddRange(response.Items.Select(item => new Car
+        var reply = new GetCarsReply();
+        reply.Cars.AddRange(response.Cars.Select(item => new Car
         {
             Id = item.Id, Manufacturer = item.Manufacturer, Name = item.Name, Price = item.Price, Year = item.Year
         }));

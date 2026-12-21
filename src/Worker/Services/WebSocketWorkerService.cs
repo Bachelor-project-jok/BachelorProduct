@@ -47,13 +47,13 @@ public sealed class WebSocketWorkerService(IFakedllService fakedllService, ILogg
     {
         switch (request.Operation)
         {
-            case "GetItems":
+            case "GetCars":
             {
-                var items = await fakedllService.GetAllCars();
+                var cars = await fakedllService.GetAllCars();
                 return new WorkerWebSocketResponse
                 {
                     Success = true,
-                    Items = items.Select(item => new WorkerWebSocketItem
+                    Cars = cars.Select(item => new WorkerWebSocketCar
                     {
                         Id = item.Id,
                         Manufacturer = item.Manufacturer,
@@ -96,7 +96,7 @@ public sealed class WebSocketWorkerService(IFakedllService fakedllService, ILogg
                 return new WorkerWebSocketResponse
                 {
                     Success = true,
-                    Items = BenchmarkEchoData.Cars.Select(item => new WorkerWebSocketItem
+                    Cars = BenchmarkEchoData.Cars.Select(item => new WorkerWebSocketCar
                     {
                         Id = item.Id, Manufacturer = item.Manufacturer, Name = item.Name,
                         Price = item.Price, Year = item.Year

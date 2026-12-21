@@ -1,6 +1,6 @@
 # Comparing gRPC, named pipes, and WebSockets
 
-The worker hosts all three transports at the same time. The gRPC service and protobuf contract are unchanged. Named pipes and WebSockets dispatch the same `GetItems` and `Login` operations to the same `IFakedllService`, so the native DLL and business logic are shared. The API controller uses `IWorkerClient`; choose its implementation by changing the `AddSingleton<IWorkerClient, ...>()` registration in `src/Api/Program.cs`.
+The worker hosts all three transports at the same time. The gRPC service and protobuf contract are unchanged. Named pipes and WebSockets dispatch the same `GetCars` and `Login` operations to the same `IFakedllService`, so the native DLL and business logic are shared. `WorkerHost` (at startup) and `AuthencationsController` use `IWorkerClient`. Choose its implementation by setting `Worker:Transport` in `src/Api/appsettings.json` to `gRPC`, `NamedPipes` or `WebSockets`, then restart the API. The value is case-sensitive.
 
 ## Run the API and worker
 
@@ -25,7 +25,7 @@ The Contracts project contains a client that returns the same protobuf reply typ
 using BachelorProduct.Contracts.NamedPipes;
 
 var client = new NamedPipeWorkerClient();
-var items = await client.GetItemsAsync();
+var cars = await client.GetCarsAsync();
 var login = await client.LoginAsync("username", "password");
 ```
 

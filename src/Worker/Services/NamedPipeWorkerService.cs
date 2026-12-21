@@ -76,13 +76,13 @@ public sealed class NamedPipeWorkerService : BackgroundService
     {
         switch (request.Operation)
         {
-            case "GetItems":
+            case "GetCars":
             {
-                var items = await _fakedllService.GetAllCars();
+                var cars = await _fakedllService.GetAllCars();
                 return new WorkerPipeResponse
                 {
                     Success = true,
-                    Items = items.Select(item => new WorkerPipeItem
+                    Cars = cars.Select(item => new WorkerPipeCar
                     {
                         Id = item.Id,
                         Manufacturer = item.Manufacturer,
@@ -126,7 +126,7 @@ public sealed class NamedPipeWorkerService : BackgroundService
                 return new WorkerPipeResponse
                 {
                     Success = true,
-                    Items = BenchmarkEchoData.Cars.Select(item => new WorkerPipeItem
+                    Cars = BenchmarkEchoData.Cars.Select(item => new WorkerPipeCar
                     {
                         Id = item.Id, Manufacturer = item.Manufacturer, Name = item.Name,
                         Price = item.Price, Year = item.Year
