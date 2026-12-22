@@ -180,7 +180,7 @@ Example response:
 - `totalCount` is the number of cars on all pages together.
 - A value outside the allowed range returns 400 Bad Request.
 - A page after the last one returns 200 OK with an empty `results` list.
-- The response also contains `links`, see [HATEOAS](#hateoas).
+- The response and each car also contain `links`, see [HATEOAS](#hateoas).
 
 ## HATEOAS
 `GET /api/v1/cars` and `GET /api/v1/wishlist` return links to the other pages, so the frontend does not
@@ -206,4 +206,20 @@ have to build the URLs itself. This is the end of the response for page 2 of 41:
 
 - `href` does not include the API's address. The frontend must put it in front, for example `http://localhost:5074`.
 - If `page` is higher than the last page, `prev` leads to the last page.
-- `PaginationLinks` in `src/Api/Services` builds the links, and both controllers use it.
+- `PaginationLinks` in `src/Api/Services/Helpers` builds the links, and both controllers use it.
+
+### Links on each car
+Each car in `GET /api/v1/cars`, `GET /api/v1/cars/{id}` and `GET /api/v1/wishlist` also has `links`.
+They tell the frontend which buttons to show for that car:
+
+| Link | Request | Included |
+| --- | --- | --- |
+| `self` | `GET /api/v1/cars/{id}` | Always |
+| `add-to-wishlist` | `POST /api/v1/wishlist/{id}` | Everywhere except in the wishlist |
+| `remove-from-wishlist` | `DELETE /api/v1/wishlist/{id}` | Only in the wishlist |
+| `update` | `PUT /api/v1/cars/{id}` | Only for the admin, and not in the wishlist |
+| `delete` | `DELETE /api/v1/cars/{id}` | Only for the admin, and not in the wishlist |
+
+- The API still checks the admin role when a car is updated or deleted, even if the link is hidden.
+- `add-to-wishlist` is also included when the car is already in the user's wishlist. Adding it again changes nothing.
+- `CarLinks` in `src/Api/Services/Helpers` builds these links.

@@ -1,6 +1,6 @@
-using BachelorProduct.Contracts.Models;
+using BachelorProduct.Contracts.Dtos;
 
-namespace BachelorProduct.Api.Services;
+namespace BachelorProduct.Api.Services.Helpers;
 
 public static class PaginationLinks
 {

@@ -1,4 +1,6 @@
 using BachelorProduct.Api.Services;
+using BachelorProduct.Api.Services.Helpers;
+using BachelorProduct.Contracts.Dtos;
 using BachelorProduct.Contracts.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,23 +23,36 @@ public class CarsController : ControllerBase
     // WorkerHost copies them there from the DLL when the API starts.
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    [ProducesResponseType(typeof(PagedResponse<CarModel>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResponse<CarResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetCarsPage([FromQuery] PaginationQuery pagination, CancellationToken cancellationToken)
     {
         var carsPage = await _carService.GetCarsPageAsync(pagination, cancellationToken);
-        carsPage.Links = PaginationLinks.Create(Request.Path, carsPage.Page, carsPage.PageSize, carsPage.TotalPages);
-        return Ok(carsPage);
+        var isAdmin = User.IsInRole("admin");
+
+        return Ok(new PagedResponse<CarResponse>
+        {
+            Results = carsPage.Results.Select(car => CarLinks.ToResponse(car, isAdmin)).ToList(),
+            Page = carsPage.Page,
+            PageSize = carsPage.PageSize,
+            TotalCount = carsPage.TotalCount,
+            Links = PaginationLinks.Create(Request.Path, carsPage.Page, carsPage.PageSize, carsPage.TotalPages)
+        });
     }
 
     [HttpGet("{id:int}")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    [ProducesResponseType(typeof(CarModel), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(CarResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetCarById(int id, CancellationToken cancellationToken)
     {
         var car = await _carService.GetCarByIdAsync(id, cancellationToken);
-        return car is null ? NotFound() : Ok(car);
+        if (car is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(CarLinks.ToResponse(car, User.IsInRole("admin")));
     }
 
     [HttpPost]

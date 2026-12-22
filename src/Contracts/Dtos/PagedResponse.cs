@@ -1,4 +1,4 @@
-namespace BachelorProduct.Contracts.Models;
+namespace BachelorProduct.Contracts.Dtos;
 
 public class PagedResponse<T>
 {
