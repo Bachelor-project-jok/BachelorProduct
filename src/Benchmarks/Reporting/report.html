@@ -1,117 +1,59 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>IPC Benchmark Report</title>
-<style>
-  :root { color-scheme: light; font: 15px/1.5 system-ui, Segoe UI, sans-serif; color: #172033; background: #f4f6fa; }
-  body { max-width: 1100px; margin: 32px auto; padding: 0 20px; }
-  h1 { margin-bottom: 4px; font-size: 1.8rem; } .muted { color: #5b6578; }
-  .controls, .panel { background: white; border: 1px solid #dfe4ec; border-radius: 10px; padding: 16px; margin: 16px 0; }
-  .controls { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; }
-  label { display: grid; gap: 4px; font-weight: 600; }
-  input, select { font: inherit; padding: 8px; border: 1px solid #aeb8c8; border-radius: 6px; }
-  .charts { display: grid; grid-template-columns: repeat(auto-fit,minmax(320px,1fr)); gap: 16px; }
-  .panel h2 { font-size: 1.1rem; margin: 0 0 8px; }
-  svg { width: 100%; height: auto; overflow: visible; }
-  .bar-label { font-size: 12px; fill: #202b3d; } .axis { stroke: #cbd2dd; stroke-width: 1; }
-  .bar { fill: #3478c8; } .bar.p95 { fill: #77a6dc; } .bar.ws { fill: #df8c37; } .bar.pipe { fill: #6a9c74; }
-  .cdf-grid { stroke: #e5e9f0; stroke-width: 1; } .cdf-axis { stroke: #8d98aa; stroke-width: 1; fill: none; }
-  .cdf-line { fill: none; stroke-width: 2.5; } .cdf-label { font-size: 11px; fill: #566176; }
-  .histogram-graph { margin-top: 20px; } .histogram-graph h3 { margin: 0 0 4px; font-size: 1rem; }
-  .empty { color: #697386; padding: 28px 4px; text-align: center; }
-  table { width: 100%; border-collapse: collapse; } th, td { padding: 8px; border-bottom: 1px solid #e6e9ef; text-align: right; }
-  th:first-child, td:first-child { text-align: left; }
-  @media(max-width:600px) { body { padding: 0 12px; margin-top: 16px; } .charts { grid-template-columns: 1fr; } }
-</style>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore IPC benchmark latency, throughput, reliability, and resource usage.">
+  <title>IPC benchmark report</title>
+  <link rel="stylesheet" href="report.css">
+  <script src="report.js" defer></script>
+</head>
 <body>
-  <h1>IPC benchmark results</h1>
-  <div class="muted">Compare latency, throughput, and request failures from a repetitions.csv file.</div>
-  <section class="controls">
-    <label>Repetition CSV <input id="file" type="file" accept=".csv,text/csv"></label>
-    <label>Latency samples CSV <input id="samplesFile" type="file" accept=".csv,text/csv"></label>
-    <label>Operation <select id="operation" disabled><option value="">Load a CSV first</option></select></label>
-    <label>Concurrent clients <select id="clients" disabled></select></label>
-    <span id="summary" class="muted" aria-live="polite"></span>
-  </section>
-  <div class="charts">
-    <section class="panel"><h2>Latency by transport (ms)</h2><div id="latency" class="empty">Choose repetitions.csv to view the chart.</div></section>
-    <section class="panel"><h2>Throughput (successful requests/sec)</h2><div id="throughput" class="empty">Choose repetitions.csv to view the chart.</div></section>
-  </div>
-  <section class="panel"><h2>Request latency distribution</h2><div class="muted">Cumulative share of successful requests at or below each latency (logarithmic x-axis).</div><div id="distribution" class="empty">Choose latency-samples.csv to view the distribution.</div></section>
-  <section class="panel"><h2>Request count by latency</h2><div class="muted">Each chart uses that transport’s own P99 as its range limit; requests above its P99 are listed below the chart.</div><div id="histogram" class="empty">Choose latency-samples.csv to view the histogram.</div></section>
-  <section class="panel"><h2>Reliability and resources</h2><div id="details" class="empty">No data loaded.</div></section>
-<script>
-const fileInput = document.getElementById('file');
-const samplesInput = document.getElementById('samplesFile');
-const operationSelect = document.getElementById('operation');
-const clientsSelect = document.getElementById('clients');
-let rows = [];
-let samples = [];
-function parseCsv(text) {
-  const lines = text.trim().split(/\r?\n/);
-  const parseLine = line => { const out=[]; let value='', quoted=false; for(let i=0;i<line.length;i++){const c=line[i]; if(c==='"'&&line[i+1]==='"'&&quoted){value+='"';i++;} else if(c==='"'){quoted=!quoted;} else if(c===','&&!quoted){out.push(value);value='';} else value+=c;} out.push(value); return out; };
-  const headers=parseLine(lines.shift()); return lines.filter(Boolean).map(line=>Object.fromEntries(parseLine(line).map((v,i)=>[headers[i],v])));
-}
-function populate(select, values) { select.replaceChildren(...values.map(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;return o;})); select.disabled=false; }
-function svgBars(target, values, fields, formatter) {
-  target.replaceChildren(); if(!values.length){target.className='empty';target.textContent='No rows match these selections.';return;}
-  target.className=''; const width=480, height=235, left=58, right=12, top=18, base=185, plotW=width-left-right, max=Math.max(1,...values.flatMap(r=>fields.map(f=>Number(r[f.key])||0)))*1.12;
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.setAttribute('viewBox',`0 0 ${width} ${height}`); svg.setAttribute('role','img');
-  const axis=document.createElementNS(svg.namespaceURI,'line'); axis.setAttribute('x1',left);axis.setAttribute('x2',width-right);axis.setAttribute('y1',base);axis.setAttribute('y2',base);axis.setAttribute('class','axis');svg.append(axis);
-  const groupW=plotW/values.length, barW=Math.min(48,groupW/(fields.length+1));
-  values.forEach((row,i)=>{fields.forEach((field,j)=>{const value=Number(row[field.key])||0;const h=(base-top)*value/max;const rect=document.createElementNS(svg.namespaceURI,'rect');rect.setAttribute('x',left+i*groupW+groupW/2+(j-(fields.length-1)/2)*(barW+4)-barW/2);rect.setAttribute('y',base-h);rect.setAttribute('width',barW);rect.setAttribute('height',h);rect.setAttribute('class',`bar ${field.class||''}`);rect.setAttribute('aria-label',`${row.Mechanism} ${field.label}: ${formatter(value)}`);svg.append(rect);const txt=document.createElementNS(svg.namespaceURI,'text');txt.setAttribute('x',Number(rect.getAttribute('x'))+barW/2);txt.setAttribute('y',Math.max(12,base-h-4));txt.setAttribute('text-anchor','middle');txt.setAttribute('class','bar-label');txt.textContent=formatter(value);svg.append(txt);});const label=document.createElementNS(svg.namespaceURI,'text');label.setAttribute('x',left+i*groupW+groupW/2);label.setAttribute('y',base+20);label.setAttribute('text-anchor','middle');label.setAttribute('class','bar-label');label.textContent=row.Mechanism;svg.append(label);});
-  const legend=document.createElement('div');legend.className='muted';legend.textContent=fields.map(f=>f.label).join('  ·  ');target.append(svg,legend);
-}
-function drawDistribution() {
-  const target=document.getElementById('distribution');
-  const selected=samples.filter(r=>r.Operation===operationSelect.value&&r.ConcurrentClients===clientsSelect.value&&r.Succeeded.toLowerCase()==='true');
-  if(!selected.length){target.className='empty';target.textContent=samples.length?'No successful latency samples match these selections.':'Choose latency-samples.csv to view the distribution.';return;}
-  target.className='';target.replaceChildren();const ns='http://www.w3.org/2000/svg',w=760,h=330,left=64,right=18,top=18,bottom=52,plotW=w-left-right,plotH=h-top-bottom;
-  const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('role','img');svg.setAttribute('aria-label','Cumulative request latency distribution by transport');
-  const byMechanism=['NamedPipes','gRPC','WebSockets'].map((name,index)=>({name,index,values:selected.filter(s=>s.Mechanism===name).map(s=>Number(s.LatencyMs)).filter(v=>v>0).sort((a,b)=>a-b)})).filter(s=>s.values.length);
-  const all=byMechanism.flatMap(s=>s.values),min=Math.min(...all),max=Math.max(...all);const lo=Math.log10(min),hi=Math.log10(max>min?max:min*1.01);
-  const x=v=>left+(Math.log10(v)-lo)/(hi-lo||1)*plotW, y=p=>top+plotH-(p/100)*plotH;
-  [0,25,50,75,100].forEach(p=>{const yy=y(p),line=document.createElementNS(ns,'line');line.setAttribute('x1',left);line.setAttribute('x2',w-right);line.setAttribute('y1',yy);line.setAttribute('y2',yy);line.setAttribute('class','cdf-grid');svg.append(line);const text=document.createElementNS(ns,'text');text.setAttribute('x',left-8);text.setAttribute('y',yy+4);text.setAttribute('text-anchor','end');text.setAttribute('class','cdf-label');text.textContent=`${p}%`;svg.append(text);});
-  const axis=document.createElementNS(ns,'path');axis.setAttribute('d',`M${left},${top}V${top+plotH}H${w-right}`);axis.setAttribute('class','cdf-axis');svg.append(axis);
-  const tickCandidates=[min,0.01,0.02,0.05,0.1,0.2,0.5,1,2,5,10,20,50,100,200,500,max]
-    .filter((v,i,a)=>v>=min&&v<=max&&a.indexOf(v)===i).sort((a,b)=>a-b);
-  tickCandidates.forEach(v=>{const xx=x(v),tick=document.createElementNS(ns,'text');tick.setAttribute('x',xx);tick.setAttribute('y',top+plotH+20);tick.setAttribute('text-anchor','middle');tick.setAttribute('class','cdf-label');tick.textContent=Number(v.toPrecision(2)).toString();svg.append(tick);});
-  const xlabel=document.createElementNS(ns,'text');xlabel.setAttribute('x',left+plotW/2);xlabel.setAttribute('y',h-7);xlabel.setAttribute('text-anchor','middle');xlabel.setAttribute('class','cdf-label');xlabel.textContent='Latency (ms, log scale)';svg.append(xlabel);
-  const colors=['#3478c8','#6a9c74','#df8c37'];
-  byMechanism.forEach(series=>{const vals=series.values,step=Math.max(1,Math.floor(vals.length/700)),points=[];for(let i=0;i<vals.length;i+=step)points.push(`${x(vals[i]).toFixed(1)},${y(i/(vals.length-1||1)*100).toFixed(1)}`);if(points.at(-1)!==`${x(vals.at(-1)).toFixed(1)},${y(100).toFixed(1)}`)points.push(`${x(vals.at(-1)).toFixed(1)},${y(100).toFixed(1)}`);const line=document.createElementNS(ns,'polyline');line.setAttribute('points',points.join(' '));line.setAttribute('class','cdf-line');line.setAttribute('stroke',colors[series.index]);svg.append(line);});
-  target.append(svg);const legend=document.createElement('div');legend.className='muted';legend.textContent=byMechanism.map(s=>`${s.name}: ${s.values.length.toLocaleString()} successful requests`).join('  ·  ');target.append(legend);
-}
-function drawHistogram() {
-  const target=document.getElementById('histogram');
-  const selected=samples.filter(r=>r.Operation===operationSelect.value&&r.ConcurrentClients===clientsSelect.value&&r.Succeeded.toLowerCase()==='true');
-  if(!selected.length){target.className='empty';target.textContent=samples.length?'No successful latency samples match these selections.':'Choose latency-samples.csv to view the histogram.';return;}
-  target.className='';target.replaceChildren();const ns='http://www.w3.org/2000/svg',w=760,h=310,left=66,right=18,top=18,bottom=54,plotW=w-left-right,plotH=h-top-bottom,bins=30;
-  const series=['NamedPipes','gRPC','WebSockets'].map((name,index)=>({name,index,values:selected.filter(s=>s.Mechanism===name).map(s=>Number(s.LatencyMs)).filter(v=>v>=0).sort((a,b)=>a-b)})).filter(s=>s.values.length);
-  const counts=series.map(s=>{const cap=s.values[Math.ceil(s.values.length*.99)-1]||s.values.at(-1)||1,values=Array(bins).fill(0);let tail=0;for(const value of s.values){if(value>cap){tail++;continue;}const bin=Math.min(bins-1,Math.floor(value/cap*bins));values[bin]++;}return {...s,cap,counts:values,tail};});
-  const peak=Math.max(1,...counts.flatMap(s=>s.counts)),y=value=>top+plotH-value/peak*plotH,groupW=plotW/bins,barW=groupW*.82;
-  const colors=['#3478c8','#6a9c74','#df8c37'],niceStep=Math.max(1,Math.ceil(peak/4));
-  counts.forEach(s=>{
-    const x=value=>left+value/s.cap*plotW;
-    const graph=document.createElement('div');graph.className='histogram-graph';const title=document.createElement('h3');title.textContent=s.name;graph.append(title);
-    const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('role','img');svg.setAttribute('aria-label',`${s.name} request latency histogram`);
-    for(let value=0;value<=peak;value+=niceStep){const yy=y(value),line=document.createElementNS(ns,'line');line.setAttribute('x1',left);line.setAttribute('x2',w-right);line.setAttribute('y1',yy);line.setAttribute('y2',yy);line.setAttribute('class','cdf-grid');svg.append(line);const label=document.createElementNS(ns,'text');label.setAttribute('x',left-8);label.setAttribute('y',yy+4);label.setAttribute('text-anchor','end');label.setAttribute('class','cdf-label');label.textContent=value.toLocaleString();svg.append(label);}
-    s.counts.forEach((value,i)=>{const rect=document.createElementNS(ns,'rect');const barHeight=value/peak*plotH;rect.setAttribute('x',left+i*groupW+(groupW-barW)/2);rect.setAttribute('y',top+plotH-barHeight);rect.setAttribute('width',barW);rect.setAttribute('height',barHeight);rect.setAttribute('fill',colors[s.index]);rect.setAttribute('aria-label',`${s.name}: ${value} requests from ${(i*s.cap/bins).toFixed(2)} to ${((i+1)*s.cap/bins).toFixed(2)} ms`);svg.append(rect);});
-    for(let tick=0;tick<=10;tick++){const value=s.cap*tick/10,xx=x(value),grid=document.createElementNS(ns,'line');grid.setAttribute('x1',xx);grid.setAttribute('x2',xx);grid.setAttribute('y1',top);grid.setAttribute('y2',top+plotH);grid.setAttribute('class','cdf-grid');svg.append(grid);const label=document.createElementNS(ns,'text');label.setAttribute('x',xx);label.setAttribute('y',top+plotH+20);label.setAttribute('text-anchor','middle');label.setAttribute('class','cdf-label');label.textContent=value.toFixed(s.cap<1?3:s.cap<10?2:1);svg.append(label);}
-    const axis=document.createElementNS(ns,'path');axis.setAttribute('d',`M${left},${top}V${top+plotH}H${w-right}`);axis.setAttribute('class','cdf-axis');svg.append(axis);const xlabel=document.createElementNS(ns,'text');xlabel.setAttribute('x',left+plotW/2);xlabel.setAttribute('y',h-7);xlabel.setAttribute('text-anchor','middle');xlabel.setAttribute('class','cdf-label');xlabel.textContent='Latency (ms)';svg.append(xlabel);
-    graph.append(svg);const legend=document.createElement('div');legend.className='muted';legend.textContent=`P99: ${s.cap.toFixed(s.cap<1?3:s.cap<10?2:1)} ms · ${s.tail.toLocaleString()} requests above P99 (${s.values.length.toLocaleString()} successful requests total)`;graph.append(legend);target.append(graph);
-  });
-}
-function update(){if(!rows.length)return;const op=operationSelect.value, count=clientsSelect.value;const chosen=rows.filter(r=>r.Operation===op&&r.ConcurrentClients===count);const byMechanism=['NamedPipes','gRPC','WebSockets'].map(name=>{const group=chosen.filter(r=>r.Mechanism===name);if(!group.length)return null;const avg=k=>group.reduce((sum,r)=>sum+Number(r[k]||0),0)/group.length;const sum=k=>group.reduce((total,r)=>total+Number(r[k]||0),0);return {Mechanism:name,MedianLatencyMs:avg('MedianLatencyMs'),P95LatencyMs:avg('P95LatencyMs'),ThroughputRequestsPerSecond:avg('ThroughputRequestsPerSecond'),SuccessfulRequests:sum('SuccessfulRequests'),TotalRequests:sum('TotalRequests'),FailedRequests:sum('FailedRequests'),Timeouts:sum('Timeouts'),WorkerAverageCpuPercent:avg('WorkerAverageCpuPercent'),WorkerPeakWorkingSetMb:Math.max(...group.map(r=>Number(r.WorkerPeakWorkingSetMb)||0))};}).filter(Boolean);
-  svgBars(document.getElementById('latency'),byMechanism,[{key:'MedianLatencyMs',label:'Median',class:''},{key:'P95LatencyMs',label:'P95',class:'p95'}],v=>v.toFixed(2));
-  svgBars(document.getElementById('throughput'),byMechanism,[{key:'ThroughputRequestsPerSecond',label:'Throughput',class:''}],v=>Math.round(v).toLocaleString());
-  const failures=byMechanism.reduce((n,r)=>n+Number(r.FailedRequests),0), total=byMechanism.reduce((n,r)=>n+Number(r.TotalRequests),0);document.getElementById('summary').textContent=`${op} · ${count} client(s) · ${total.toLocaleString()} requests · ${failures} failures`;
-  const detail=document.getElementById('details');detail.className='';const table=document.createElement('table');table.innerHTML='<thead><tr><th>Transport</th><th>Success / total</th><th>Failures</th><th>Timeouts</th><th>Worker avg CPU</th><th>Worker peak memory</th></tr></thead>';const body=document.createElement('tbody');byMechanism.forEach(r=>{const tr=document.createElement('tr');[r.Mechanism,`${r.SuccessfulRequests} / ${r.TotalRequests}`,r.FailedRequests,r.Timeouts,`${Number(r.WorkerAverageCpuPercent).toFixed(1)}%`,`${Number(r.WorkerPeakWorkingSetMb).toFixed(1)} MB`].forEach(value=>{const td=document.createElement('td');td.textContent=value;tr.append(td);});body.append(tr);});table.append(body);detail.replaceChildren(table);
-  drawDistribution();drawHistogram();
-}
-fileInput.addEventListener('change',async()=>{const f=fileInput.files[0];if(!f)return;rows=parseCsv(await f.text());if(!rows.length){document.getElementById('summary').textContent='CSV contains no data rows.';return;}populate(operationSelect,[...new Set(rows.map(r=>r.Operation))]);populate(clientsSelect,[...new Set(rows.map(r=>r.ConcurrentClients))]);update();});
-samplesInput.addEventListener('change',async()=>{const f=samplesInput.files[0];if(!f)return;samples=parseCsv(await f.text());drawDistribution();drawHistogram();});
-operationSelect.addEventListener('change',update);clientsSelect.addEventListener('change',update);
-</script>
+  <a class="skip-link" href="#main">Skip to report</a>
+  <header class="page-header">
+    <p class="eyebrow">Performance report</p>
+    <h1>IPC benchmark results</h1>
+    <p class="muted">Compare latency, throughput, and request failures from your benchmark CSV files.</p>
+  </header>
+
+  <main id="main">
+    <section class="controls panel" aria-labelledby="filters-heading">
+      <h2 id="filters-heading" class="section-heading">Data and filters</h2>
+      <div class="control-grid">
+        <label>Repetition CSV <input id="file" type="file" accept=".csv,text/csv"></label>
+        <label>Latency samples CSV <input id="samplesFile" type="file" accept=".csv,text/csv"></label>
+        <label>Operation <select id="operation" disabled><option value="">Load a CSV first</option></select></label>
+        <label>Concurrent clients <select id="clients" disabled><option value="">Load a CSV first</option></select></label>
+      </div>
+      <p id="repetitionsStatus" class="file-status muted" role="status" aria-live="polite"></p>
+      <p id="summary" class="summary muted" role="status" aria-live="polite"></p>
+      <p id="samplesStatus" class="file-status muted" role="status" aria-live="polite"></p>
+    </section>
+
+    <section aria-labelledby="overview-heading">
+      <h2 id="overview-heading" class="section-heading">Overview</h2>
+      <div class="charts">
+        <section class="panel" aria-labelledby="latency-heading"><h3 id="latency-heading">Latency by transport (ms)</h3><div id="latency" class="empty">Choose repetitions.csv to view the chart.</div></section>
+        <section class="panel" aria-labelledby="throughput-heading"><h3 id="throughput-heading">Throughput (successful requests/sec)</h3><div id="throughput" class="empty">Choose repetitions.csv to view the chart.</div></section>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="distribution-heading">
+      <h2 id="distribution-heading">Request latency distribution</h2>
+      <p class="muted">Cumulative share of successful requests at or below each latency (logarithmic x-axis).</p>
+      <div id="distribution" class="empty">Choose latency-samples.csv to view the distribution.</div>
+    </section>
+    <section class="panel" aria-labelledby="histogram-heading">
+      <h2 id="histogram-heading">Request count by latency</h2>
+      <p class="muted">Each chart uses that transport's own P99 as its range limit. Requests above P99 are listed below the chart.</p>
+      <div id="histogram" class="empty">Choose latency-samples.csv to view the histogram.</div>
+    </section>
+    <section class="panel" aria-labelledby="details-heading">
+      <h2 id="details-heading">Reliability and resources</h2>
+      <div id="details" class="empty">No data loaded.</div>
+    </section>
+  </main>
+  <footer class="page-footer muted">Benchmark data is read locally in your browser.</footer>
 </body>
 </html>
+
