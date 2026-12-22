@@ -1,4 +1,5 @@
 using BachelorProduct.Api.Repositories;
+using BachelorProduct.Contracts.Dtos;
 using BachelorProduct.Contracts.Models;
 using Ganss.Xss;
 

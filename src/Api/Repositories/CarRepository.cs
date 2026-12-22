@@ -2,7 +2,7 @@ using BachelorProduct.Api.Data;
 using BachelorProduct.Contracts.V1;
 using Microsoft.EntityFrameworkCore;
 using CarModel = BachelorProduct.Contracts.Models.Car;
-using CarPage = BachelorProduct.Contracts.Models.PagedResponse<BachelorProduct.Contracts.Models.Car>;
+using CarPage = BachelorProduct.Contracts.Dtos.PagedResponse<BachelorProduct.Contracts.Models.Car>;
 
 namespace BachelorProduct.Api.Repositories;
 

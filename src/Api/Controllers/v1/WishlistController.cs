@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using BachelorProduct.Api.Repositories;
-using BachelorProduct.Api.Services;
-using BachelorProduct.Contracts.Models;
+using BachelorProduct.Api.Services.Helpers;
+using BachelorProduct.Contracts.Dtos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,7 +20,7 @@ public class WishlistController : ControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(PagedResponse<Car>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResponse<CarResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ResponseCache(
@@ -31,8 +31,15 @@ public class WishlistController : ControllerBase
     {
         var carsPage = await _wishlistRepository.GetCarsFromWishlistAsync(
             GetUserId(), pagination.Page, pagination.PageSize, cancellationToken);
-        carsPage.Links = PaginationLinks.Create(Request.Path, carsPage.Page, carsPage.PageSize, carsPage.TotalPages);
-        return Ok(carsPage);
+
+        return Ok(new PagedResponse<CarResponse>
+        {
+            Results = carsPage.Results.Select(CarLinks.ToWishlistResponse).ToList(),
+            Page = carsPage.Page,
+            PageSize = carsPage.PageSize,
+            TotalCount = carsPage.TotalCount,
+            Links = PaginationLinks.Create(Request.Path, carsPage.Page, carsPage.PageSize, carsPage.TotalPages)
+        });
     }
 
     [HttpPost("{carId:int}")]

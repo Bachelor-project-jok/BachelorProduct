@@ -1,4 +1,5 @@
 using BachelorProduct.Api.Data;
+using BachelorProduct.Contracts.Dtos;
 using BachelorProduct.Contracts.Models;
 using Microsoft.EntityFrameworkCore;
 
