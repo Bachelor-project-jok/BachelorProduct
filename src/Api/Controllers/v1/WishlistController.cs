@@ -21,6 +21,10 @@ public class WishlistController : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(List<Car>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ResponseCache(
+        Duration = 1800,
+        Location = ResponseCacheLocation.Client,
+        VaryByHeader = "Authorization")]
     public async Task<IActionResult> GetCarsFromWishlist(CancellationToken cancellationToken)
     {
         var cars = await _wishlistRepository.GetCarsFromWishlistAsync(GetUserId(), cancellationToken);
@@ -31,6 +35,7 @@ public class WishlistController : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> AddCarToWishlist(int carId, CancellationToken cancellationToken)
     {
         var added = await _wishlistRepository.AddCarToWishlistAsync(GetUserId(), carId, cancellationToken);
@@ -41,6 +46,7 @@ public class WishlistController : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> RemoveCarFromWishlist(int carId, CancellationToken cancellationToken)
     {
         var removed = await _wishlistRepository.RemoveCarFromWishlistAsync(GetUserId(), carId, cancellationToken);

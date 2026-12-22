@@ -5,7 +5,6 @@ using Grpc.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Net.WebSockets;
-using System.Security.Claims;
 
 namespace BachelorProduct.Api.Controllers.v1;
 
@@ -31,7 +30,7 @@ public class AuthencationsController : ControllerBase
     [Authorize]
     [ProducesResponseType(typeof(GetCarsReply), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
-    [ResponseCache(NoStore = true)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> GetCars(CancellationToken cancellationToken)
     {
         try
@@ -48,7 +47,7 @@ public class AuthencationsController : ControllerBase
     [Authorize]
     [ProducesResponseType(typeof(GetUsersReply), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
-    [ResponseCache(NoStore = true)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> GetUsers(CancellationToken cancellationToken)
     {
         try
@@ -66,7 +65,7 @@ public class AuthencationsController : ControllerBase
     [ProducesResponseType(typeof(LoginReply), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(LoginReply), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
-    [ResponseCache(NoStore = true)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Login(
         [FromBody] LoginRequest request,
         CancellationToken cancellationToken)
@@ -99,7 +98,7 @@ public class AuthencationsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    [ResponseCache(NoStore = true)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Logout(string jwtId)
     {
         // Get ID from token jti claim
