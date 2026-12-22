@@ -43,7 +43,7 @@ namespace BachelorProduct.Api.Services.TokenServices
         /// </summary>
         /// <remarks>
         /// A token is considered actively revoked only while its blacklist
-        /// expiration is later than the current UTC time. Returning
+        /// expiration is later than the UTC time captured before the query. Returning
         /// <see langword="false"/> for an expired entry does not authorize an
         /// expired JWT; JWT lifetime validation rejects expired tokens
         /// separately during authentication.
@@ -52,8 +52,9 @@ namespace BachelorProduct.Api.Services.TokenServices
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(jti);
 
+            var now = DateTime.UtcNow;
             return await dbContext.RevokedTokens
-                .AnyAsync(token => token.Id == jti && token.ExpiresAt > DateTime.UtcNow);
+                .AnyAsync(token => token.Id == jti && token.ExpiresAt > now);
         }
 
         // use in this endpoint in authcontroller for debugging purposes only, not in production

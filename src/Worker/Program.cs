@@ -1,3 +1,4 @@
+using BachelorProduct.Worker.Natives;
 using BachelorProduct.Worker.Services;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using System.Net;
@@ -47,6 +48,7 @@ builder.WebHost.ConfigureKestrel(options =>
     });
 });
 
+builder.Services.AddSingleton<IFakedllNative, FakedllNative>();
 builder.Services.AddSingleton<IFakedllService, FakedllService>();
 builder.Services.AddHostedService<NamedPipeWorkerService>();
 builder.Services.AddSingleton<WebSocketWorkerService>();
