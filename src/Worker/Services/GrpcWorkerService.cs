@@ -24,7 +24,7 @@ namespace BachelorProduct.Worker.Services
             return Task.FromResult(reply);
         }
 
-        public override async Task<GetCarsReply> GetCars(EmptyRequest request, Grpc.Core.ServerCallContext context)
+        public override async Task<GetCarsReply> GetCars(EmptyRequest request, ServerCallContext context)
         {
             var cars = await _fakedllService.GetAllCars();
             var reply = new GetCarsReply();
@@ -63,9 +63,24 @@ namespace BachelorProduct.Worker.Services
             return reply;
         }
 
+
+        /// <exception cref="ArgumentNullException">The request is null.</exception>
+        /// <exception cref="RpcException">Credential validation failed with status InvalidArgument.</exception>
         public override Task<LoginReply> Login(LoginRequest request, ServerCallContext context)
         {
-            bool authenticated = _fakedllService.Login(request.Username, request.Password, out int userId, out string email);
+            ArgumentNullException.ThrowIfNull(request);
+
+            bool authenticated;
+            int userId;
+            string email;
+            try
+            {
+                authenticated = _fakedllService.Login(request.Username, request.Password, out userId, out email);
+            }
+            catch (ArgumentException exception) when (exception.ParamName is "username" or "password")
+            {
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "Invalid login input."));
+            }
 
             var reply = new LoginReply
             {
@@ -77,4 +92,4 @@ namespace BachelorProduct.Worker.Services
             return Task.FromResult(reply);
         }
     }
-}
+}  
