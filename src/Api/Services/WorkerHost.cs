@@ -77,6 +77,8 @@ namespace BachelorProduct.Api.Services
                 workerStartInfo.Environment["DOTNET_ROOT_X86"] = dotNetRootX86;
             }
 
+            workerStartInfo.ArgumentList.Add($"--Worker:ApiProcessId={Environment.ProcessId}");
+
             workerProcess = Process.Start(workerStartInfo);
 
             if (workerProcess is null)

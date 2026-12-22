@@ -47,7 +47,8 @@ public async Task<IActionResult> GetCars(CancellationToken cancellationToken)
 ```
 
 The API creates a JWT after a successful login. The JWT contains the user's
-ID and username and is signed with the configured `Jwt:Key`.
+ID and username, plus `role: Admin` if the user is the admin. It is signed with
+the configured `Jwt:Key`.
 
 
 The key must not be stored in `appsettings.json` or committed to source
@@ -135,17 +136,17 @@ and fails explicitly if the signing key is missing or too short.
 allows any header and method to localhost:3000
 
 ## IHtmlSanitizer
-nugte pakage that sanitizes input
-should be used in CarsControler:
-```csharp
-private readonly IHtmlSanitizer _sanitizer;
-```
-intialize in constructor
-create car endpoint function should use it on Name and Manufacturer like so:
-```csharp
+NuGet package that removes dangerous HTML, such as `<script>`, from input.
 
-Name = _sanitizer.Sanitize(car.Name)
-Manufacturer = _sanitizer.Sanitize(car.Manufacturer)
+It is used in `CarService`. `CleanCar` cleans the manufacturer and name when a car is created or updated:
+```csharp
+private void CleanCar(Car car)
+{
+    car.Manufacturer = _sanitizer.Sanitize(car.Manufacturer);
+    car.Name = _sanitizer.Sanitize(car.Name);
+}
 ```
+`CleanCar` runs before `CheckCar`, so a name that is empty after cleaning is rejected with 400 Bad Request.
+
 ## Caching
 Only some get endpoints allows cashing, duration is in seconds so 30 minutes and locations specifies who is allowed to change, in this case it is the client

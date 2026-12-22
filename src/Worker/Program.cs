@@ -1,6 +1,7 @@
 using BachelorProduct.Worker.Natives;
 using BachelorProduct.Worker.Services;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
+using System.Diagnostics;
 using System.Net;
 
 if (Environment.Is64BitProcess || IntPtr.Size != 4)
@@ -70,4 +71,16 @@ app.Lifetime.ApplicationStarted.Register(() =>
     Console.WriteLine($"Worker WebSocket ready at {webSocketAddress}");
     Console.Out.Flush();
 });
+
+var apiProcessId = builder.Configuration.GetValue<int?>("Worker:ApiProcessId");
+if (apiProcessId is not null)
+{
+    var apiProcess = Process.GetProcessById(apiProcessId.Value);
+    _ = Task.Run(async () =>
+    {
+        await apiProcess.WaitForExitAsync();
+        Environment.Exit(0);
+    });
+}
+
 app.Run();
