@@ -1,4 +1,4 @@
-using BachelorProduct.Api.Repositories;
+using BachelorProduct.Api.Services;
 using BachelorProduct.Contracts.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,11 +10,11 @@ namespace BachelorProduct.Api.Controllers.v1;
 [Route("api/v1/cars")]
 public class CarsController : ControllerBase
 {
-    private readonly CarRepository _carRepository;
+    private readonly CarService _carService;
 
-    public CarsController(CarRepository carRepository)
+    public CarsController(CarService carService)
     {
-        _carRepository = carRepository;
+        _carService = carService;
     }
 
     // Returns all cars from the SQLite database.
@@ -24,7 +24,59 @@ public class CarsController : ControllerBase
     [ProducesResponseType(typeof(List<Car>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAllCars(CancellationToken cancellationToken)
     {
-        var cars = await _carRepository.GetAllCarsAsync(cancellationToken);
+        var cars = await _carService.GetAllCarsAsync(cancellationToken);
         return Ok(cars);
+    }
+
+    [HttpGet("{id:int}")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType(typeof(Car), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetCarById(int id, CancellationToken cancellationToken)
+    {
+        var car = await _carService.GetCarByIdAsync(id, cancellationToken);
+        return car is null ? NotFound() : Ok(car);
+    }
+
+    [HttpPost]
+    [ProducesResponseType(typeof(Car), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> CreateCar([FromBody] Car car, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var newCar = await _carService.CreateCarAsync(car, cancellationToken);
+            return CreatedAtAction(nameof(GetCarById), new { id = newCar.Id }, newCar);
+        }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(new { message = exception.Message });
+        }
+    }
+
+    [HttpPut("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateCar(int id, [FromBody] Car car, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var updated = await _carService.UpdateCarAsync(id, car, cancellationToken);
+            return updated ? NoContent() : NotFound();
+        }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(new { message = exception.Message });
+        }
+    }
+
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteCar(int id, CancellationToken cancellationToken)
+    {
+        var deleted = await _carService.DeleteCarAsync(id, cancellationToken);
+        return deleted ? NoContent() : NotFound();
     }
 }
