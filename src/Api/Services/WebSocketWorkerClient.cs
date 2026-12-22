@@ -1,16 +1,31 @@
 using System.Net.WebSockets;
-using System.Text;
 using System.Text.Json;
+using System.Threading.Channels;
 using BachelorProduct.Contracts.V1;
 using BachelorProduct.Contracts.WebSockets;
 
 namespace BachelorProduct.Api.Services;
 
-public sealed class WebSocketWorkerClient(IConfiguration configuration) : IWorkerClient
+public sealed class WebSocketWorkerClient : IWorkerClient
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-    private readonly Uri _workerAddress = new(
-        configuration["Worker:WebSocketAddress"] ?? "ws://127.0.0.1:5006/worker-ws");
+    private readonly Uri _workerAddress;
+    private readonly Channel<ClientWebSocket> _sockets;
+    private readonly SemaphoreSlim _slots;
+
+    public WebSocketWorkerClient(IConfiguration configuration)
+    {
+        _workerAddress = new Uri(configuration["Worker:WebSocketAddress"] ?? "ws://127.0.0.1:5006/worker-ws");
+        var poolSize = configuration.GetSection("Benchmark:ClientCounts").Get<int[]>()?.DefaultIfEmpty(1).Max() ?? 1;
+        poolSize = Math.Max(1, poolSize);
+        _slots = new SemaphoreSlim(poolSize, poolSize);
+        _sockets = Channel.CreateBounded<ClientWebSocket>(new BoundedChannelOptions(poolSize)
+        {
+            FullMode = BoundedChannelFullMode.Wait,
+            SingleReader = false,
+            SingleWriter = false
+        });
+    }
 
     public async Task<GetItemsReply> GetItemsAsync(CancellationToken cancellationToken = default)
     {
@@ -75,9 +90,10 @@ public sealed class WebSocketWorkerClient(IConfiguration configuration) : IWorke
         WorkerWebSocketRequest request,
         CancellationToken cancellationToken)
     {
-        using var socket = new ClientWebSocket();
-        await socket.ConnectAsync(_workerAddress, cancellationToken);
-
+        var socket = await RentAsync(cancellationToken);
+        var reusable = false;
+        try
+        {
         var requestBytes = JsonSerializer.SerializeToUtf8Bytes(request, JsonOptions);
         await socket.SendAsync(requestBytes, WebSocketMessageType.Text, true, cancellationToken);
 
@@ -107,6 +123,33 @@ public sealed class WebSocketWorkerClient(IConfiguration configuration) : IWorke
             throw new InvalidOperationException(response.Error ?? "The WebSocket worker request failed.");
         }
 
+        reusable = socket.State == WebSocketState.Open;
         return response;
+        }
+        finally
+        {
+            if (reusable) await _sockets.Writer.WriteAsync(socket, CancellationToken.None);
+            else socket.Dispose();
+            _slots.Release();
+        }
+    }
+
+    private async Task<ClientWebSocket> RentAsync(CancellationToken cancellationToken)
+    {
+        await _slots.WaitAsync(cancellationToken);
+        if (_sockets.Reader.TryRead(out var socket)) return socket;
+        try { return await ConnectAsync(cancellationToken); }
+        catch { _slots.Release(); throw; }
+    }
+
+    private async Task<ClientWebSocket> ConnectAsync(CancellationToken cancellationToken)
+    {
+        var socket = new ClientWebSocket();
+        try
+        {
+            await socket.ConnectAsync(_workerAddress, cancellationToken);
+            return socket;
+        }
+        catch { socket.Dispose(); throw; }
     }
 }
