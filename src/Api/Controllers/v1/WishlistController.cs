@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using BachelorProduct.Api.Repositories;
+using BachelorProduct.Api.Services;
 using BachelorProduct.Contracts.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -30,6 +31,7 @@ public class WishlistController : ControllerBase
     {
         var carsPage = await _wishlistRepository.GetCarsFromWishlistAsync(
             GetUserId(), pagination.Page, pagination.PageSize, cancellationToken);
+        carsPage.Links = PaginationLinks.Create(Request.Path, carsPage.Page, carsPage.PageSize, carsPage.TotalPages);
         return Ok(carsPage);
     }
 

@@ -180,3 +180,30 @@ Example response:
 - `totalCount` is the number of cars on all pages together.
 - A value outside the allowed range returns 400 Bad Request.
 - A page after the last one returns 200 OK with an empty `results` list.
+- The response also contains `links`, see [HATEOAS](#hateoas).
+
+## HATEOAS
+`GET /api/v1/cars` and `GET /api/v1/wishlist` return links to the other pages, so the frontend does not
+have to build the URLs itself. This is the end of the response for page 2 of 41:
+
+```json
+"links": [
+  { "rel": "self", "href": "/api/v1/cars?page=2&pageSize=10", "method": "GET" },
+  { "rel": "first", "href": "/api/v1/cars?page=1&pageSize=10", "method": "GET" },
+  { "rel": "prev", "href": "/api/v1/cars?page=1&pageSize=10", "method": "GET" },
+  { "rel": "next", "href": "/api/v1/cars?page=3&pageSize=10", "method": "GET" },
+  { "rel": "last", "href": "/api/v1/cars?page=41&pageSize=10", "method": "GET" }
+]
+```
+
+| Link | Leads to | Included |
+| --- | --- | --- |
+| `self` | The current page | Always |
+| `first` | The first page | When the list is not empty |
+| `prev` | The page before | When the list is not empty and `page` is higher than 1 |
+| `next` | The page after | When there are more pages |
+| `last` | The last page | When the list is not empty |
+
+- `href` does not include the API's address. The frontend must put it in front, for example `http://localhost:5074`.
+- If `page` is higher than the last page, `prev` leads to the last page.
+- `PaginationLinks` in `src/Api/Services` builds the links, and both controllers use it.
