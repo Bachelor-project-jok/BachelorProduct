@@ -15,9 +15,9 @@ public class CarService
         _sanitizer = sanitizer;
     }
 
-    public async Task<List<CarModel>> GetAllCarsAsync(CancellationToken cancellationToken)
+    public async Task<PagedResponse<CarModel>> GetCarsPageAsync(PaginationQuery pagination, CancellationToken cancellationToken)
     {
-        return await _carRepository.GetAllCarsAsync(cancellationToken);
+        return await _carRepository.GetCarsPageAsync(pagination.Page, pagination.PageSize, cancellationToken);
     }
 
     public async Task<CarModel?> GetCarByIdAsync(int id, CancellationToken cancellationToken)
