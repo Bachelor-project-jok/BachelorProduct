@@ -2,6 +2,7 @@ using BachelorProduct.Api.Data;
 using BachelorProduct.Api.Repositories;
 using BachelorProduct.Api.Services;
 using BachelorProduct.Api.Services.TokenServices;
+using Ganss.Xss;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -14,6 +15,17 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 
 builder.Services.AddControllers();
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Frontend", policy =>
+    {
+        policy
+            .WithOrigins("http://localhost:3000")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
+
 builder.Services
     .AddOptions<JwtOptions>()
     .BindConfiguration(JwtOptions.SectionName)
@@ -74,6 +86,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddHostedService<ExpiredTokenCleanupService>();
 // Because it uses DBcontext it must be scoped
 builder.Services.AddScoped<ITokenBlacklist, TokenBlacklist>();
+builder.Services.AddScoped<IHtmlSanitizer, HtmlSanitizer>();
 
 
 builder.Services.AddScoped<CarRepository>();
@@ -138,7 +151,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
+app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
 

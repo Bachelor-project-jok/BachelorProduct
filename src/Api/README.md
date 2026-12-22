@@ -123,3 +123,21 @@ secret at runtime. The application validates the JWT configuration at startup
 and fails explicitly if the signing key is missing or too short.
 
 
+## CORS
+allows any header and method to localhost:3000
+
+## IHtmlSanitizer
+nugte pakage that sanitizes input
+should be used in CarsControler:
+```csharp
+private readonly IHtmlSanitizer _sanitizer;
+```
+intialize in constructor
+create car endpoint function should use it on Name and Manufacturer like so:
+```csharp
+
+Name = _sanitizer.Sanitize(car.Name)
+Manufacturer = _sanitizer.Sanitize(car.Manufacturer)
+```
+## Caching
+Only some get endpoints allows cashing, duration is in seconds so 30 minutes and locations specifies who is allowed to change, in this case it is the client

@@ -20,6 +20,7 @@ public class CarsController : ControllerBase
     // Returns all cars from the SQLite database.
     // WorkerHost copies them there from the DLL when the API starts.
     [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [ProducesResponseType(typeof(List<Car>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAllCars(CancellationToken cancellationToken)
     {
