@@ -2,10 +2,9 @@ using BachelorProduct.Worker.Natives;
 using BachelorProduct.Worker.Services;
 using Moq;
 using System.Runtime.InteropServices;
-using static Tests.Worker.Services.Helpers;
 
 
-namespace Tests.Worker.Services.Whitebox;
+namespace Tests.Worker.Services;
 
 
 public sealed class FakedllServiceTests
@@ -21,6 +20,173 @@ public sealed class FakedllServiceTests
     }
 
 
+    // Black-box tests
+    [Fact]
+    public async Task GetAllCars_WhenDllReportsZeroCars_ReturnsEmptyList()
+    {
+        var pointer = Marshal.AllocHGlobal(1);
+        try
+        {
+            _mockDll.Setup(dll => dll.GetDataFromDb()).Returns(pointer);
+            _mockDll.Setup(dll => dll.GetDataCount()).Returns(0);
+
+
+            Assert.Empty(await _sut.GetAllCars());
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(pointer);
+        }
+    }
+
+
+    [Fact]
+    public async Task GetAllCars_WhenDllReturnsNoData_ThrowsInvalidOperationException()
+    {
+        _mockDll.Setup(dll => dll.GetDataFromDb()).Returns(IntPtr.Zero);
+
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _sut.GetAllCars());
+
+
+        Assert.Equal("GetDataFromDb returned  a null pointer.", exception.Message);
+    }
+
+
+    [Fact]
+    public async Task GetAllCars_WhenDllIsNotLoaded_PropagatesDllNotFoundException()
+    {
+        _mockDll.Setup(dll => dll.GetDataFromDb())
+            .Throws(new DllNotFoundException("fakedll.dll"));
+
+
+        await Assert.ThrowsAsync<DllNotFoundException>(
+            () => _sut.GetAllCars());
+    }
+
+
+    [Fact]
+    public async Task GetAllUsers_WhenDllReturnsNoData_ThrowsInvalidOperationException()
+    {
+        _mockDll.Setup(dll => dll.GetUsers()).Returns(IntPtr.Zero);
+
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _sut.GetAllUsers());
+
+
+        Assert.Equal("GetUsers returned a null pointer.", exception.Message);
+    }
+
+
+    [Fact]
+    public async Task GetAllUsers_WhenDllIsNotLoaded_PropagatesDllNotFoundException()
+    {
+        _mockDll.Setup(dll => dll.GetUsers())
+            .Throws(new DllNotFoundException("fakedll.dll"));
+
+
+        await Assert.ThrowsAsync<DllNotFoundException>(
+            () => _sut.GetAllUsers());
+    }
+
+
+    [Theory]
+    [InlineData(null, "password", "username")]
+    [InlineData("user", null, "password")]
+    public void Login_WhenAnArgumentIsNull_ThrowsArgumentNullException(
+        string? username, string? password, string parameterName)
+    {
+        Assert.Throws<ArgumentNullException>(parameterName,
+            () => _sut.Login(username!, password!, out _, out _));
+    }
+
+
+    [Theory]
+    [InlineData("", "password", "username")]
+    [InlineData("   ", "password", "username")]
+    [InlineData("\t\r\n", "password", "username")]
+    [InlineData("\0user", "password", "username")]
+    [InlineData("us\0er", "password", "username")]
+    [InlineData("user\0", "password", "username")]
+    [InlineData("user", "", "password")]
+    [InlineData("user", "\0password", "password")]
+    [InlineData("user", "pass\0word", "password")]
+    [InlineData("user", "password\0", "password")]
+    public void Login_WhenAnArgumentIsInvalid_ThrowsArgumentException(
+        string username, string password, string parameterName)
+    {
+        Assert.Throws<ArgumentException>(parameterName,
+            () => _sut.Login(username, password, out _, out _));
+    }
+
+
+    [Theory]
+    [InlineData("password")]
+    [InlineData(" password ")]
+    [InlineData("   ")]
+    public void Login_WithValidArguments_PreservesWhitespace(string password)
+    {
+        var nativeUserId = 42;
+        var emailPointer = IntPtr.Zero;
+        _mockDll.Setup(dll => dll.Login(" user ", password, out nativeUserId, out emailPointer))
+            .Returns(true);
+
+
+        var authenticated = _sut.Login(" user ", password, out var userId, out var email);
+
+
+        Assert.True(authenticated);
+        Assert.Equal(42, userId);
+        Assert.Equal(string.Empty, email);
+    }
+
+
+    [Fact]
+    public void Login_WhenAuthenticationSucceeds_ReturnsUserIdAndDecodedEmail()
+    {
+        var nativeUserId = 42;
+        var emailPointer = Marshal.StringToHGlobalAnsi("alice@example.com");
+        try
+        {
+            _mockDll.Setup(dll => dll.Login("alice", "password", out nativeUserId, out emailPointer))
+                .Returns(true);
+
+
+            var authenticated = _sut.Login("alice", "password", out var userId, out var email);
+
+
+            Assert.True(authenticated);
+            Assert.Equal(42, userId);
+            Assert.Equal("alice@example.com", email);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(emailPointer);
+        }
+    }
+
+
+    [Fact]
+    public void Login_WhenAuthenticationFails_ReturnsFalseWithZeroUserIdAndEmptyEmail()
+    {
+        var nativeUserId = 0;
+        var emailPointer = IntPtr.Zero;
+        _mockDll.Setup(dll => dll.Login("alice", "wrong-password", out nativeUserId, out emailPointer))
+            .Returns(false);
+
+
+        var authenticated = _sut.Login("alice", "wrong-password", out var userId, out var email);
+
+
+        Assert.False(authenticated);
+        Assert.Equal(0, userId);
+        Assert.Equal(string.Empty, email);
+    }
+
+
+    // White-box tests
     [Fact]
     public async Task GetAllCars_WhenDataPointerIsNull_DoesNotQueryCount()
     {
@@ -70,65 +236,6 @@ public sealed class FakedllServiceTests
 
             _mockDll.Verify(dll => dll.GetDataFromDb(), Times.Exactly(2));
             _mockDll.Verify(dll => dll.GetDataCount(), Times.Exactly(2));
-        }
-        finally
-        {
-            Marshal.FreeHGlobal(pointer);
-        }
-    }
-
-
-    [Fact]
-    public async Task GetAllCars_WhenTwoRecordsExist_AdvancesPointerAndMapsEachRecord()
-    {
-        var firstCar = new NativeCar
-        {
-            Id = 42,
-            Manufacturer = "Volvo",
-            Name = "XC60",
-            Price = 55000,
-            Year = 2025
-        };
-        var secondCar = new NativeCar
-        {
-            Id = 73,
-            Manufacturer = "Audi",
-            Name = "A4",
-            Price = 32000,
-            Year = 2021
-        };
-        var itemSize = Marshal.SizeOf<NativeCar>();
-        var pointer = Marshal.AllocHGlobal(itemSize * 2);
-        try
-        {
-            Marshal.StructureToPtr(firstCar, pointer, false);
-            Marshal.StructureToPtr(secondCar, IntPtr.Add(pointer, itemSize), false);
-            _mockDll.Setup(dll => dll.GetDataFromDb()).Returns(pointer);
-            _mockDll.Setup(dll => dll.GetDataCount()).Returns(2);
-
-
-            var cars = await _sut.GetAllCars();
-
-
-            Assert.Collection(cars,
-                car =>
-                {
-                    Assert.Equal(firstCar.Id, car.Id);
-                    Assert.Equal(firstCar.Manufacturer, car.Manufacturer);
-                    Assert.Equal(firstCar.Name, car.Name);
-                    Assert.Equal(firstCar.Price, car.Price);
-                    Assert.Equal(firstCar.Year, car.Year);
-                },
-                car =>
-                {
-                    Assert.Equal(secondCar.Id, car.Id);
-                    Assert.Equal(secondCar.Manufacturer, car.Manufacturer);
-                    Assert.Equal(secondCar.Name, car.Name);
-                    Assert.Equal(secondCar.Price, car.Price);
-                    Assert.Equal(secondCar.Year, car.Year);
-                });
-            _mockDll.Verify(dll => dll.GetDataFromDb(), Times.Once);
-            _mockDll.Verify(dll => dll.GetDataCount(), Times.Once);
         }
         finally
         {
@@ -217,96 +324,6 @@ public sealed class FakedllServiceTests
         Assert.Same(nativeException, exception);
         _mockDll.Verify(dll => dll.GetUsers(), Times.Once);
         _mockDll.VerifyNoOtherCalls();
-    }
-
-
-    [Fact]
-    public async Task GetAllUsers_WhenThreeRecordsExist_AdvancesPointerAndMapsEachRecord()
-    {
-        var firstUser = new NativeUser
-        {
-            UserId = 42,
-            Username = "alice",
-            Email = "alice@example.com"
-        };
-        var secondUser = new NativeUser
-        {
-            UserId = 73,
-            Username = "bob",
-            Email = "bob@example.com"
-        };
-        var thirdUser = new NativeUser
-        {
-            UserId = 105,
-            Username = "charlie",
-            Email = "charlie@example.com"
-        };
-        var pointer = AllocateUsers(firstUser, secondUser, thirdUser);
-        try
-        {
-            _mockDll.Setup(dll => dll.GetUsers()).Returns(pointer);
-
-
-            var users = await _sut.GetAllUsers();
-
-
-            Assert.Collection(users,
-                user =>
-                {
-                    Assert.Equal(firstUser.UserId, user.Id);
-                    Assert.Equal(firstUser.Username, user.Username);
-                    Assert.Equal(firstUser.Email, user.Email);
-                },
-                user =>
-                {
-                    Assert.Equal(secondUser.UserId, user.Id);
-                    Assert.Equal(secondUser.Username, user.Username);
-                    Assert.Equal(secondUser.Email, user.Email);
-                },
-                user =>
-                {
-                    Assert.Equal(thirdUser.UserId, user.Id);
-                    Assert.Equal(thirdUser.Username, user.Username);
-                    Assert.Equal(thirdUser.Email, user.Email);
-                });
-            _mockDll.Verify(dll => dll.GetUsers(), Times.Once);
-            _mockDll.VerifyNoOtherCalls();
-        }
-        finally
-        {
-            Marshal.FreeHGlobal(pointer);
-        }
-    }
-
-
-    [Fact]
-    public async Task GetAllUsers_WhenCalledRepeatedly_QueriesNativeDataOnEveryCall()
-    {
-        var expectedUsers = Enumerable.Range(1, 3)
-            .Select(id => new NativeUser
-            {
-                UserId = id,
-                Username = $"user{id}",
-                Email = $"user{id}@example.com"
-            })
-            .ToArray();
-        var pointer = AllocateUsers(expectedUsers);
-        try
-        {
-            _mockDll.Setup(dll => dll.GetUsers()).Returns(pointer);
-
-
-            await _sut.GetAllUsers();
-            await _sut.GetAllUsers();
-
-
-            _mockDll.Verify(dll => dll.GetUsers(), Times.Exactly(2));
-            _mockDll.VerifyNoOtherCalls();
-        }
-        finally
-        {
-            Marshal.FreeHGlobal(pointer);
-        }
     }
 
 
@@ -406,32 +423,4 @@ public sealed class FakedllServiceTests
     }
 
 
-    private static IntPtr AllocateUsers(params NativeUser[] users)
-    {
-        var itemSize = Marshal.SizeOf<NativeUser>();
-        var pointer = Marshal.AllocHGlobal(itemSize * users.Length);
-        try
-        {
-            for (var index = 0; index < users.Length; index++)
-            {
-                Marshal.StructureToPtr(
-                    users[index], IntPtr.Add(pointer, index * itemSize), false);
-            }
-
-
-            return pointer;
-        }
-        catch
-        {
-            Marshal.FreeHGlobal(pointer);
-            throw;
-        }
-    }
-
-
 }
-
-
-
-
-

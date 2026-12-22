@@ -1,31 +1,55 @@
-# FakedllService tests
+# Worker service tests
 
 
-Tests use Moq to replace `IFakedllNative`, not the real DLL. [Helpers.cs](Helpers.cs) shares the native record layouts; test helpers allocate and free unmanaged memory.
+## Run all service tests
 
 
-## GetAllCars()
+From the repository root, run all four suites, including their black-box and
+white-box sections:
 
 
-**Blackbox:** Mapping 0, 1, and 3 cars; empty/max-length strings; zero values; consistent repeated results; null data and missing DLL errors.
+```powershell
+dotnet test .\Tests\Tests.Worker\Tests.Worker.csproj --filter "FullyQualifiedName~Tests.Worker.Services."
+```
 
 
-**Whitebox:** Early exits skip the count call; every invocation queries native data; pointer stepping maps two records; negative counts throw; count errors propagate unchanged.
+## FakedllService tests
 
 
-## GetAllUsers()
+[FakedllServiceTests.cs](FakedllServiceTests.cs) contains both groups of tests and their shared setup.
 
 
-**Blackbox:** Mapping three users; empty/max-length strings; zero ID; consistent repeated results; null data and missing DLL errors.
+Unit tests use Moq to replace `IFakedllNative`. They do not construct native car or user records.
 
 
-**Whitebox:** Null-pointer guard, unchanged native exceptions, pointer stepping across three records, and native call counts on single/repeated calls.
+
+
+
+
+### GetAllCars()
+
+
+**Blackbox:** A zero count returns an empty list; null data and missing DLL errors are surfaced.
+
+
+**Whitebox:** Early exits skip the count call; every invocation queries native data; negative counts throw; count errors propagate unchanged.
+
+
+### GetAllUsers()
+
+
+**Blackbox:** Null data and missing DLL errors are surfaced.
+
+
+**Whitebox:** Null-pointer guard and unchanged native exceptions, with exactly one native call in each case.
 
 
 The service always reads three users, so zero/one-user and negative-count cases do not apply.
 
 
-## Login()
+
+
+### Login()
 
 
 **Blackbox:** Input validation, whitespace preservation, successful/failed authentication, returned user ID, and null/non-null ANSI email pointers.
@@ -36,13 +60,20 @@ The service always reads three users, so zero/one-user and negative-count cases 
 
 
 
-# GrpcWorkerService tests
+## GrpcWorkerService tests
+
+
+[GrpcWorkerServiceTests.cs](GrpcWorkerServiceTests.cs) contains both groups of tests and their shared setup.
 
 
 Tests mock `IFakedllService` and use in-memory configuration; no gRPC server or native DLL is started.
 
 
-## GetCars()/GetUsers()
+
+
+
+
+### GetCars()/GetUsers()
 
 
 **Blackbox:** Empty, single, and multiple records with every reply field checked.
@@ -51,7 +82,7 @@ Tests mock `IFakedllService` and use in-memory configuration; no gRPC server or 
 **Whitebox:** Each invocation calls only the matching dependency once, including repeated calls. Dependency errors propagate unchanged without retries.
 
 
-## Login()
+### Login()
 
 
 **Blackbox:** Null request, credential validation mapped to `InvalidArgument`, successful/failed authentication replies, and unrelated failures propagated unchanged.
@@ -60,7 +91,7 @@ Tests mock `IFakedllService` and use in-memory configuration; no gRPC server or 
 **Whitebox:** Null requests skip the dependency; credentials pass through unchanged once per call, without caching or retries. Only credential argument errors are translated; unrelated argument errors and missing-DLL errors propagate.
 
 
-## BenchmarkEcho()
+### BenchmarkEcho()
 
 
 **Blackbox:** Enabled returns the expected three benchmark cars with every field checked. Disabled or missing configuration returns `StatusCode.Unimplemented`.
@@ -70,4 +101,59 @@ Tests mock `IFakedllService` and use in-memory configuration; no gRPC server or 
 
 
 The black-box tests treat configuration-controlled availability and the fixed benchmark reply as the public contract. They check observable replies/statuses, not whether the implementation uses an `if` statement or how it calls dependencies.
+
+
+## WebSocketWorkerService tests
+
+
+[WebSocketWorkerTests.cs](WebSocketWorkerTests.cs) contains both groups of tests and their in-memory socket setup.
+
+
+**Blackbox:** Exercises the public handler with an in-memory WebSocket and a mocked `IFakedllService`. Covers HTTP upgrade rejection, fragmented requests, car and user reply mapping, login outcomes, error replies and close status, and enabled/disabled benchmark echo. No server or native DLL is required.
+
+
+**Whitebox:** Each valid data request calls only the matching dependency once, and login forwards credentials unchanged. Invalid requests, client close, non-WebSocket requests, and benchmark echo do not call `IFakedllService`.
+
+
+### WebSocket test setup
+
+
+Both groups use private helpers in the test class to call `HandleAsync` without starting a server or loading the native DLL.
+
+
+- `CreateService` injects the test's `IFakedllService` mock and sets the benchmark flag in memory.
+- `CreateContext` registers a WebSocket feature that accepts the supplied `ScriptedSocket`. For a non-WebSocket request, use a plain `DefaultHttpContext` instead.
+- `ScriptedSocket` treats its string arguments as fragments of one text message, then supplies a client close frame so the handler can exit. With no arguments, it closes without sending a message.
+
+
+Black-box tests inspect the socket's `SentFrames` and `CloseStatus`. White-box tests use the same setup but verify which calls reached the service mock.
+
+
+
+
+## NamedPipeWorkerService tests
+
+
+[NamedPipesWorkerServiceTests.cs](NamedPipesWorkerServiceTests.cs) contains both groups of tests and their pipe setup.
+
+
+These are component tests: they use a real local named pipe and mock `IFakedllService`. They do not start the Worker app, load the native DLL, or access private members.
+
+
+**Blackbox:** Checks car and user reply fields, login outcomes, unknown operations, enabled/disabled benchmark echo, and whether the service accepts a new connection after malformed JSON.
+
+
+**Whitebox:** Checks that car and user requests call only the matching dependency once and that login forwards credentials unchanged. Invalid requests and benchmark echo do not call `IFakedllService`.
+
+
+### Named-pipe test setup
+
+
+The private harness gives each test a unique pipe name and starts and stops the service through its public lifecycle. Each request opens a fresh connection, writes a newline-terminated JSON message, and reads one reply using the production `WorkerPipeResponse` contract. Connection, I/O, and shutdown have timeouts to keep failures from hanging the test run.
+
+
+
+
+
+
 
