@@ -19,16 +19,18 @@ public class WishlistController : ControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(List<Car>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResponse<Car>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ResponseCache(
         Duration = 1800,
         Location = ResponseCacheLocation.Client,
         VaryByHeader = "Authorization")]
-    public async Task<IActionResult> GetCarsFromWishlist(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetCarsFromWishlist([FromQuery] PaginationQuery pagination, CancellationToken cancellationToken)
     {
-        var cars = await _wishlistRepository.GetCarsFromWishlistAsync(GetUserId(), cancellationToken);
-        return Ok(cars);
+        var carsPage = await _wishlistRepository.GetCarsFromWishlistAsync(
+            GetUserId(), pagination.Page, pagination.PageSize, cancellationToken);
+        return Ok(carsPage);
     }
 
     [HttpPost("{carId:int}")]

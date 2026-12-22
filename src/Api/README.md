@@ -150,3 +150,33 @@ private void CleanCar(Car car)
 
 ## Caching
 Only some get endpoints allows cashing, duration is in seconds so 30 minutes and locations specifies who is allowed to change, in this case it is the client
+
+## Pagination
+`GET /api/v1/cars` and `GET /api/v1/wishlist` return one page of cars at a time:
+
+```
+GET /api/v1/cars?page=2&pageSize=10
+```
+
+| Parameter | Default | Allowed values |
+| --- | --- | --- |
+| `page` | 1 | 1 to 1,000,000 |
+| `pageSize` | 10 | 1 to 100 |
+
+Example response:
+```json
+{
+  "results": [
+    { "id": 1008, "manufacturer": "Volvo", "name": "V60", "price": 250000, "year": 2020 }
+  ],
+  "page": 2,
+  "pageSize": 10,
+  "totalCount": 403,
+  "totalPages": 41
+}
+```
+
+- `results` contains the cars on the requested page. The example shows only one of them.
+- `totalCount` is the number of cars on all pages together.
+- A value outside the allowed range returns 400 Bad Request.
+- A page after the last one returns 200 OK with an empty `results` list.

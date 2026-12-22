@@ -13,14 +13,21 @@ public class WishlistRepository
         _db = db;
     }
 
-    public async Task<List<Car>> GetCarsFromWishlistAsync(int userId, CancellationToken cancellationToken)
+    public async Task<PagedResponse<Car>> GetCarsFromWishlistAsync(int userId, int page, int pageSize, CancellationToken cancellationToken)
     {
-        return await _db.Wishlists
+        var userWishlist = _db.Wishlists
             .AsNoTracking()
-            .Where(wishlist => wishlist.UserId == userId)
+            .Where(wishlist => wishlist.UserId == userId);
+
+        var totalCount = await userWishlist.CountAsync(cancellationToken);
+        var cars = await userWishlist
             .OrderBy(wishlist => wishlist.CarId)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(wishlist => wishlist.Car)
             .ToListAsync(cancellationToken);
+
+        return new PagedResponse<Car> { Results = cars, Page = page, PageSize = pageSize, TotalCount = totalCount };
     }
 
     public async Task<bool> AddCarToWishlistAsync(int userId, int carId, CancellationToken cancellationToken)
