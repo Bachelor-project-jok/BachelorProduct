@@ -2,6 +2,7 @@ using BachelorProduct.Api.Data;
 using BachelorProduct.Contracts.V1;
 using Microsoft.EntityFrameworkCore;
 using CarModel = BachelorProduct.Contracts.Models.Car;
+using CarPage = BachelorProduct.Contracts.Models.PagedResponse<BachelorProduct.Contracts.Models.Car>;
 
 namespace BachelorProduct.Api.Repositories;
 
@@ -14,12 +15,17 @@ public class CarRepository
         _db = db;
     }
 
-    public async Task<List<CarModel>> GetAllCarsAsync(CancellationToken cancellationToken)
+    public async Task<CarPage> GetCarsPageAsync(int page, int pageSize, CancellationToken cancellationToken)
     {
-        return await _db.Cars
+        var totalCount = await _db.Cars.CountAsync(cancellationToken);
+        var cars = await _db.Cars
             .AsNoTracking()
             .OrderBy(car => car.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync(cancellationToken);
+
+        return new CarPage { Results = cars, Page = page, PageSize = pageSize, TotalCount = totalCount };
     }
 
     public async Task<CarModel?> GetCarByIdAsync(int id, CancellationToken cancellationToken)

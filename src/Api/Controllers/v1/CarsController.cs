@@ -17,15 +17,16 @@ public class CarsController : ControllerBase
         _carService = carService;
     }
 
-    // Returns all cars from the SQLite database.
+    // Returns one page of cars from the SQLite database.
     // WorkerHost copies them there from the DLL when the API starts.
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    [ProducesResponseType(typeof(List<Car>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAllCars(CancellationToken cancellationToken)
+    [ProducesResponseType(typeof(PagedResponse<Car>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetCarsPage([FromQuery] PaginationQuery pagination, CancellationToken cancellationToken)
     {
-        var cars = await _carService.GetAllCarsAsync(cancellationToken);
-        return Ok(cars);
+        var carsPage = await _carService.GetCarsPageAsync(pagination, cancellationToken);
+        return Ok(carsPage);
     }
 
     [HttpGet("{id:int}")]
