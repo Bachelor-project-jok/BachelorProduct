@@ -10,8 +10,8 @@ The API controller keeps the same routes regardless of the selected worker trans
 
 | Operation | API route |
 | --- | --- |
-| List items | `GET /api/v1/grpc/items` |
-| Login | `POST /api/v1/grpc/authencations` |
+| List items | `GET /api/v1/authencations/cars` |
+| Login | `POST /api/v1/authencations/tokens` |
 
 All API operations use the registered `IWorkerClient` implementation. The routes accept the same request and return the same response shapes for each worker transport.
 

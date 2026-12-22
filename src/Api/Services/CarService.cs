@@ -1,15 +1,18 @@
 using BachelorProduct.Api.Repositories;
 using BachelorProduct.Contracts.Models;
+using Ganss.Xss;
 
 namespace BachelorProduct.Api.Services;
 
 public class CarService
 {
     private readonly CarRepository _carRepository;
+    private readonly IHtmlSanitizer _sanitizer;
 
-    public CarService(CarRepository carRepository)
+    public CarService(CarRepository carRepository, IHtmlSanitizer sanitizer)
     {
         _carRepository = carRepository;
+        _sanitizer = sanitizer;
     }
 
     public async Task<List<Car>> GetAllCarsAsync(CancellationToken cancellationToken)
@@ -24,12 +27,14 @@ public class CarService
 
     public async Task<Car> CreateCarAsync(Car car, CancellationToken cancellationToken)
     {
+        CleanCar(car);
         CheckCar(car);
         return await _carRepository.CreateCarAsync(car, cancellationToken);
     }
 
     public async Task<bool> UpdateCarAsync(int id, Car car, CancellationToken cancellationToken)
     {
+        CleanCar(car);
         CheckCar(car);
         return await _carRepository.UpdateCarAsync(id, car, cancellationToken);
     }
@@ -37,6 +42,12 @@ public class CarService
     public async Task<bool> DeleteCarAsync(int id, CancellationToken cancellationToken)
     {
         return await _carRepository.DeleteCarAsync(id, cancellationToken);
+    }
+
+    private void CleanCar(Car car)
+    {
+        car.Manufacturer = _sanitizer.Sanitize(car.Manufacturer);
+        car.Name = _sanitizer.Sanitize(car.Name);
     }
 
     private static void CheckCar(Car car)
