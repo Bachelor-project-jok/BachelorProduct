@@ -19,13 +19,16 @@ public sealed class WebSocketWorkerService(IFakedllService fakedllService, ILogg
         using var socket = await context.WebSockets.AcceptWebSocketAsync();
         try
         {
-            var requestBytes = await ReceiveMessageAsync(socket, context.RequestAborted);
-            var request = JsonSerializer.Deserialize<WorkerWebSocketRequest>(requestBytes, JsonOptions)
-                ?? throw new InvalidDataException("The WebSocket request was empty.");
-            var response = await DispatchAsync(request);
-            var responseBytes = JsonSerializer.SerializeToUtf8Bytes(response, JsonOptions);
-            await socket.SendAsync(responseBytes, WebSocketMessageType.Text, true, context.RequestAborted);
-            await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "Request completed", context.RequestAborted);
+            while (socket.State == WebSocketState.Open && !context.RequestAborted.IsCancellationRequested)
+            {
+                var requestBytes = await ReceiveMessageAsync(socket, context.RequestAborted);
+                if (requestBytes.Length == 0) break;
+                var request = JsonSerializer.Deserialize<WorkerWebSocketRequest>(requestBytes, JsonOptions)
+                    ?? throw new InvalidDataException("The WebSocket request was empty.");
+                var response = await DispatchAsync(request);
+                var responseBytes = JsonSerializer.SerializeToUtf8Bytes(response, JsonOptions);
+                await socket.SendAsync(responseBytes, WebSocketMessageType.Text, true, context.RequestAborted);
+            }
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -115,10 +118,7 @@ public sealed class WebSocketWorkerService(IFakedllService fakedllService, ILogg
         do
         {
             result = await socket.ReceiveAsync(buffer, cancellationToken);
-            if (result.MessageType == WebSocketMessageType.Close)
-            {
-                throw new IOException("The WebSocket client closed the connection before sending a request.");
-            }
+            if (result.MessageType == WebSocketMessageType.Close) return [];
             if (result.MessageType != WebSocketMessageType.Text)
             {
                 throw new InvalidDataException("The WebSocket request must be a text message.");
