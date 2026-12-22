@@ -26,6 +26,7 @@ public class CarsController : ControllerBase
     public async Task<IActionResult> GetCarsPage([FromQuery] PaginationQuery pagination, CancellationToken cancellationToken)
     {
         var carsPage = await _carService.GetCarsPageAsync(pagination, cancellationToken);
+        carsPage.Links = PaginationLinks.Create(Request.Path, carsPage.Page, carsPage.PageSize, carsPage.TotalPages);
         return Ok(carsPage);
     }
 
