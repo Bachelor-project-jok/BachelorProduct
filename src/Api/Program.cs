@@ -92,6 +92,7 @@ builder.Services.AddScoped<IHtmlSanitizer, HtmlSanitizer>();
 builder.Services.AddScoped<CarRepository>();
 builder.Services.AddScoped<UserRepository>();
 builder.Services.AddScoped<WishlistRepository>();
+builder.Services.AddScoped<CarService>();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
