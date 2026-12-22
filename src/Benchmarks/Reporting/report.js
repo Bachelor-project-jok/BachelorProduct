@@ -1,4 +1,4 @@
-const fileInput = document.getElementById('file');
+﻿const fileInput = document.getElementById('file');
 const samplesInput = document.getElementById('samplesFile');
 const operationSelect = document.getElementById('operation');
 const clientsSelect = document.getElementById('clients');
@@ -74,6 +74,29 @@ function requireColumns(data, columns, fileName) {
   }
 }
 
+function validateValues(data, fileName, numericColumns, booleanColumns = []) {
+  data.forEach((row, index) => {
+    const rowNumber = index + 2;
+    numericColumns.forEach(column => {
+      const value = Number(row[column]);
+      if (row[column] === '' || !Number.isFinite(value)) {
+        throw new Error(`${fileName}, row ${rowNumber}: ${column} must be a valid number.`);
+      }
+      if (value < 0) {
+        throw new Error(`${fileName}, row ${rowNumber}: ${column} cannot be negative.`);
+      }
+    });
+    booleanColumns.forEach(column => {
+      if (!['true', 'false'].includes(row[column].toLowerCase())) {
+        throw new Error(`${fileName}, row ${rowNumber}: ${column} must be true or false.`);
+      }
+    });
+    ['Operation', 'ConcurrentClients', 'Mechanism'].forEach(column => {
+      if (!row[column]) throw new Error(`${fileName}, row ${rowNumber}: ${column} cannot be empty.`);
+    });
+  });
+}
+
 function setMessage(element, message, isError = false) {
   element.textContent = message;
   element.classList.toggle('error', isError);
@@ -108,6 +131,40 @@ function showEmpty(target, message) {
   target.replaceChildren();
   target.className = 'empty';
   target.textContent = message;
+}
+
+function renderDataTable(target, captionText, columns, data) {
+  target.replaceChildren();
+  if (!data.length) return;
+
+  const wrapper = document.createElement('div');
+  wrapper.className = 'table-scroll chart-data';
+  const table = document.createElement('table');
+  const caption = document.createElement('caption');
+  caption.textContent = captionText;
+  const head = document.createElement('thead');
+  const headerRow = document.createElement('tr');
+  columns.forEach(column => {
+    const header = document.createElement('th');
+    header.scope = 'col';
+    header.textContent = column.label;
+    headerRow.append(header);
+  });
+  head.append(headerRow);
+  const body = document.createElement('tbody');
+  data.forEach(row => {
+    const tableRow = document.createElement('tr');
+    columns.forEach((column, index) => {
+      const cell = document.createElement(index === 0 ? 'th' : 'td');
+      if (index === 0) cell.scope = 'row';
+      cell.textContent = column.format ? column.format(row) : row[column.key];
+      tableRow.append(cell);
+    });
+    body.append(tableRow);
+  });
+  table.append(caption, head, body);
+  wrapper.append(table);
+  target.append(wrapper);
 }
 
 function svgBars(target, values, fields, formatter, label) {
@@ -164,7 +221,7 @@ function svgBars(target, values, fields, formatter, label) {
 
   const legend = document.createElement('p');
   legend.className = 'muted';
-  legend.textContent = fields.map(field => field.label).join(' · ');
+  legend.textContent = fields.map(field => field.label).join(' | ');
   target.append(svg, legend);
 }
 
@@ -177,11 +234,14 @@ function successfulSamples() {
 
 function drawDistribution(selected) {
   const target = document.getElementById('distribution');
+  const dataTarget = document.getElementById('distributionData');
   if (!samples.length) {
+    dataTarget.replaceChildren();
     showEmpty(target, 'Choose latency-samples.csv to view the distribution.');
     return;
   }
   if (!selected.length) {
+    dataTarget.replaceChildren();
     showEmpty(target, operationSelect.value
       ? 'No successful latency samples match these selections.'
       : 'Load repetitions.csv and choose an operation and client count to filter samples.');
@@ -195,6 +255,7 @@ function drawDistribution(selected) {
       .map(row => Number(row.LatencyMs)).filter(value => value > 0).sort((a, b) => a - b)
   })).filter(item => item.values.length);
   if (!series.length) {
+    dataTarget.replaceChildren();
     showEmpty(target, 'No positive latency values were found for the selected transports.');
     return;
   }
@@ -210,6 +271,22 @@ function drawDistribution(selected) {
   const plotWidth = width - left - right;
   const plotHeight = height - top - bottom;
   const allValues = series.flatMap(item => item.values);
+  renderDataTable(dataTarget, 'Latency percentiles by transport', [
+    { key: 'name', label: 'Transport' },
+    { key: 'count', label: 'Successful requests' },
+    ...[50, 90, 95, 99].map(percentile => ({
+      key: `p${percentile}`,
+      label: `P${percentile} (ms)`,
+      format: item => item.values[Math.ceil(item.values.length * percentile / 100) - 1].toFixed(3)
+    }))
+  ], series.map(item => ({
+    ...item,
+    count: item.values.length,
+    p50: item.values[Math.ceil(item.values.length * 0.5) - 1],
+    p90: item.values[Math.ceil(item.values.length * 0.9) - 1],
+    p95: item.values[Math.ceil(item.values.length * 0.95) - 1],
+    p99: item.values[Math.ceil(item.values.length * 0.99) - 1]
+  })));
   const min = Math.min(...allValues);
   const max = Math.max(...allValues);
   const lowLog = Math.log10(min);
@@ -250,7 +327,7 @@ function drawDistribution(selected) {
 
   const legend = document.createElement('p');
   legend.className = 'muted';
-  legend.textContent = series.map(item => `${item.name}: ${item.values.length.toLocaleString()} successful requests`).join(' · ');
+  legend.textContent = series.map(item => `${item.name}: ${item.values.length.toLocaleString()} successful requests`).join(' | ');
   target.append(svg, legend);
 }
 
@@ -342,7 +419,7 @@ function drawHistogram(selected) {
 
     const note = document.createElement('p');
     note.className = 'muted';
-    note.textContent = `P99: ${item.cap.toFixed(item.cap < 1 ? 3 : item.cap < 10 ? 2 : 1)} ms · ${item.tail.toLocaleString()} requests above P99 (${item.values.length.toLocaleString()} successful requests total)`;
+    note.textContent = `P99: ${item.cap.toFixed(item.cap < 1 ? 3 : item.cap < 10 ? 2 : 1)} ms | ${item.tail.toLocaleString()} requests above P99 (${item.values.length.toLocaleString()} successful requests total)`;
     graph.append(svg, note);
     target.append(graph);
   });
@@ -388,7 +465,7 @@ function update() {
 
   const failures = byMechanism.reduce((total, row) => total + Number(row.FailedRequests), 0);
   const requests = byMechanism.reduce((total, row) => total + Number(row.TotalRequests), 0);
-  setMessage(summary, `${operation} · ${clientCount} client(s) · ${requests.toLocaleString()} requests · ${failures} failures`);
+  setMessage(summary, `${operation} | ${clientCount} client(s) | ${requests.toLocaleString()} requests | ${failures} failures`);
 
   const detail = document.getElementById('details');
   detail.replaceChildren();
@@ -428,13 +505,14 @@ function update() {
   drawHistogram(selectedSamples);
 }
 
-async function loadCsv(input, requiredColumns, fileName, onSuccess, statusElement) {
+async function loadCsv(input, requiredColumns, fileName, onSuccess, statusElement, numericColumns, booleanColumns = []) {
   const file = input.files[0];
   if (!file) return;
 
   try {
     const data = parseCsv(await file.text());
     requireColumns(data, requiredColumns, fileName);
+    validateValues(data, fileName, numericColumns, booleanColumns);
     onSuccess(data);
     setMessage(statusElement, `Loaded ${file.name} (${data.length.toLocaleString()} rows).`);
   } catch (error) {
@@ -462,7 +540,9 @@ fileInput.addEventListener('change', () => loadCsv(
     populate(clientsSelect, [...new Set(rows.map(row => row.ConcurrentClients))].filter(Boolean));
     update();
   },
-  document.getElementById('repetitionsStatus')
+  document.getElementById('repetitionsStatus'),
+  ['MedianLatencyMs', 'P95LatencyMs', 'ThroughputRequestsPerSecond', 'SuccessfulRequests', 'TotalRequests',
+    'FailedRequests', 'Timeouts', 'WorkerAverageCpuPercent', 'WorkerPeakWorkingSetMb']
 ));
 
 samplesInput.addEventListener('change', () => loadCsv(
@@ -477,8 +557,11 @@ samplesInput.addEventListener('change', () => loadCsv(
       drawHistogram([]);
     }
   },
-  document.getElementById('samplesStatus')
+  document.getElementById('samplesStatus'),
+  ['LatencyMs'],
+  ['Succeeded']
 ));
 
 operationSelect.addEventListener('change', update);
 clientsSelect.addEventListener('change', update);
+

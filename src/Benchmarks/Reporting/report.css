@@ -47,6 +47,8 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 .histogram-graph h3 { margin: 0 0 4px; font-size: 1rem; }
 .empty { color: #586579; padding: 24px 4px; text-align: center; }
 .table-scroll { overflow-x: auto; }
+.chart-data { margin-top: 16px; }
+caption { padding: 0 0 6px; color: #303c50; font-weight: 650; text-align: left; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 9px 10px; border-bottom: 1px solid #e6e9ef; text-align: right; white-space: nowrap; }
 th { color: #303c50; font-size: .9rem; }
