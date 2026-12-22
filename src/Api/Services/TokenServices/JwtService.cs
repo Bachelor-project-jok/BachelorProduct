@@ -21,7 +21,7 @@ namespace BachelorProduct.Api.Services.TokenServices
         private readonly JwtOptions _options = options.Value;
 
 
-        public string GenerateJwtToken(int userId, string username)
+        public string GenerateJwtToken(int userId, string username, bool isAdmin = false)
         {
             if (userId <= 0)
             {
@@ -33,12 +33,18 @@ namespace BachelorProduct.Api.Services.TokenServices
 
             ArgumentException.ThrowIfNullOrWhiteSpace(username);
 
-            var claims = new[]
+            var claims = new List<Claim>
             {
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
                 new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()),
                 new Claim(ClaimTypes.Name, username)
             };
+
+            if (isAdmin)
+            {
+                claims.Add(new Claim("role", "Admin"));
+            }
+
             var key = new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(_options.Key));
             var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
             var token = new JwtSecurityToken(

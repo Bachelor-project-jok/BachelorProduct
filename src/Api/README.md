@@ -16,7 +16,15 @@ The API does not start if the value is misspelled.
 
 
 ## JWT configuration
-No endpoint check for valid token. on GetCars() endpoint in authorization controller it is commented out.
+Creating, updating and deleting cars in `CarsController` requires the admin role. These endpoints use
+`[Authorize(Roles = "Admin")]`, which checks that the JWT contains the claim `role: Admin`.
+
+- The admin is the user whose ID matches `Admin:UserId` in `appsettings.json`.
+- When that user logs in, `JwtService` adds `role: Admin` to the token.
+- A logged-in user without the role gets 403 Forbidden. A request without a valid token gets 401 Unauthorized.
+
+All logged-in users can view cars.
+
 example on how to make it need a valid token:
 ```csharp
 [HttpGet("cars")]
