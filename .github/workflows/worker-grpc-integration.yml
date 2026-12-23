@@ -10,6 +10,7 @@ on:
       - src/Worker/Services/FakedllService.cs
       - src/Worker/Natives/Fakedll.cs
       - src/Contracts/Protos/worker.proto
+      - Tests/Tests.Worker/IntegrationTests/GrpcTests.cs
 
 
 permissions:

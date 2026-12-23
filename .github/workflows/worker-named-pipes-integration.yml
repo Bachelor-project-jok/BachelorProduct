@@ -10,6 +10,8 @@ on:
       - src/Worker/Services/FakedllService.cs
       - src/Worker/Natives/Fakedll.cs
       - src/Contracts/NamedPipes/**
+      - Tests/Tests.Worker/IntegrationTests/NamedPipesTests.cs
+
 
 
 permissions:
