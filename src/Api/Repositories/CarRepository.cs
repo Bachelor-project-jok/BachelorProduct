@@ -1,7 +1,7 @@
 using BachelorProduct.Api.Data;
 using BachelorProduct.Contracts.V1;
 using Microsoft.EntityFrameworkCore;
-using CarModel = BachelorProduct.Contracts.Models.Car;
+using BachelorProduct.Contracts.Models;
 
 namespace BachelorProduct.Api.Repositories;
 

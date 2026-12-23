@@ -25,7 +25,7 @@ public class JwtServiceTests
         var service = CreateService();
 
 
-        var token = service.GenerateJwtToken(42, "alice");
+        var token = service.GenerateJwtToken(42, "alice", "admin");
 
 
         Assert.False(string.IsNullOrWhiteSpace(token));
@@ -43,12 +43,13 @@ public class JwtServiceTests
         var service = CreateService();
 
 
-        var token = service.GenerateJwtToken(userId, username);
+        var token = service.GenerateJwtToken(userId, username, "admin");
         var jwt = new JwtSecurityTokenHandler().ReadJwtToken(token);
 
 
         Assert.Equal(userId.ToString(), jwt.Subject);
         Assert.Equal(username, jwt.Claims.Single(claim => claim.Type == ClaimTypes.Name).Value);
+        Assert.Equal("admin", jwt.Claims.Single(claim => claim.Type == "role").Value);
         Assert.False(string.IsNullOrWhiteSpace(jwt.Id));
         Assert.Equal(Issuer, jwt.Issuer);
         Assert.Equal(Audience, jwt.Audiences.Single());
@@ -62,7 +63,7 @@ public class JwtServiceTests
         var service = CreateService();
 
 
-        var token = service.GenerateJwtToken(42, "alice");
+        var token = service.GenerateJwtToken(42, "alice", "admin");
         var afterGeneration = DateTime.UtcNow;
         var jwt = new JwtSecurityTokenHandler().ReadJwtToken(token);
 
@@ -80,7 +81,7 @@ public class JwtServiceTests
         var service = CreateService();
 
 
-        var token = service.GenerateJwtToken(42, "alice");
+        var token = service.GenerateJwtToken(42, "alice", "admin");
         var validationParameters = new TokenValidationParameters
         {
             ValidateIssuerSigningKey = true,
@@ -110,7 +111,7 @@ public class JwtServiceTests
         var service = CreateService();
 
 
-        var token = service.GenerateJwtToken(42, "alice");
+        var token = service.GenerateJwtToken(42, "alice", "admin");
         var validationParameters = new TokenValidationParameters
         {
             ValidateIssuerSigningKey = true,
@@ -136,8 +137,8 @@ public class JwtServiceTests
         var service = CreateService();
 
 
-        var firstToken = service.GenerateJwtToken(42, "alice");
-        var secondToken = service.GenerateJwtToken(42, "alice");
+        var firstToken = service.GenerateJwtToken(42, "alice", "admin");
+        var secondToken = service.GenerateJwtToken(42, "alice", "admin");
 
 
         Assert.NotEqual(firstToken, secondToken);
@@ -150,7 +151,7 @@ public class JwtServiceTests
         var service = CreateService();
 
 
-        Assert.Throws<ArgumentException>(() => service.GenerateJwtToken(42, string.Empty));
+        Assert.Throws<ArgumentException>(() => service.GenerateJwtToken(42, string.Empty, "admin"));
     }
 
 
@@ -160,7 +161,17 @@ public class JwtServiceTests
         var service = CreateService();
 
 
-        Assert.Throws<ArgumentException>(() => service.GenerateJwtToken(42, "   "));
+        Assert.Throws<ArgumentException>(() => service.GenerateJwtToken(42, "   ", "admin"));
+    }
+
+
+    [Fact]
+    public void GenerateJwtToken_WithEmptyRole_ThrowsArgumentException()
+    {
+        var service = CreateService();
+
+
+        Assert.Throws<ArgumentException>(() => service.GenerateJwtToken(42, "alice", string.Empty));
     }
 
 
@@ -170,7 +181,7 @@ public class JwtServiceTests
         var service = CreateService();
 
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => service.GenerateJwtToken(0, "alice"));
+        Assert.Throws<ArgumentOutOfRangeException>(() => service.GenerateJwtToken(0, "alice", "admin"));
     }
 
 
@@ -180,7 +191,7 @@ public class JwtServiceTests
         var service = CreateService();
 
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => service.GenerateJwtToken(-1, "alice"));
+        Assert.Throws<ArgumentOutOfRangeException>(() => service.GenerateJwtToken(-1, "alice", "admin"));
     }
 
 
@@ -196,7 +207,7 @@ public class JwtServiceTests
         }));
 
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => service.GenerateJwtToken(42, "alice"));
+        Assert.Throws<ArgumentOutOfRangeException>(() => service.GenerateJwtToken(42, "alice", "admin"));
     }
 
 
@@ -212,7 +223,7 @@ public class JwtServiceTests
         }));
 
 
-        Assert.Throws<ArgumentNullException>(() => service.GenerateJwtToken(42, "alice"));
+        Assert.Throws<ArgumentNullException>(() => service.GenerateJwtToken(42, "alice", "admin"));
     }
 
 
@@ -228,7 +239,7 @@ public class JwtServiceTests
         }));
 
 
-        Assert.Throws<ArgumentException>(() => service.GenerateJwtToken(42, "alice"));
+        Assert.Throws<ArgumentException>(() => service.GenerateJwtToken(42, "alice", "admin"));
     }
 
 
@@ -239,7 +250,7 @@ public class JwtServiceTests
         var service = CreateService();
 
 
-        var token = service.GenerateJwtToken(42, "alice");
+        var token = service.GenerateJwtToken(42, "alice", "admin");
         var jwt = new JwtSecurityTokenHandler().ReadJwtToken(token);
 
 
@@ -253,7 +264,7 @@ public class JwtServiceTests
         var service = CreateService();
 
 
-        var token = service.GenerateJwtToken(42, "alice");
+        var token = service.GenerateJwtToken(42, "alice", "admin");
         var jwt = new JwtSecurityTokenHandler().ReadJwtToken(token);
 
 
@@ -261,6 +272,8 @@ public class JwtServiceTests
             claim.Type == JwtRegisteredClaimNames.Sub && claim.Value == "42");
         Assert.Contains(jwt.Claims, claim =>
             claim.Type == ClaimTypes.Name && claim.Value == "alice");
+        Assert.Contains(jwt.Claims, claim =>
+            claim.Type == "role" && claim.Value == "admin");
         Assert.Contains(jwt.Claims, claim =>
             claim.Type == JwtRegisteredClaimNames.Jti && Guid.TryParse(claim.Value, out _));
     }
@@ -270,7 +283,7 @@ public class JwtServiceTests
     public void GenerateJwtToken_UsesConfiguredUtf8SigningKey()
     {
         var service = CreateService();
-        var token = service.GenerateJwtToken(42, "alice");
+        var token = service.GenerateJwtToken(42, "alice", "admin");
         var handler = new JwtSecurityTokenHandler();
         var validationParameters = new TokenValidationParameters
         {

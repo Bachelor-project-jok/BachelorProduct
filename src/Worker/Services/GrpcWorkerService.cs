@@ -73,9 +73,10 @@ namespace BachelorProduct.Worker.Services
             bool authenticated;
             int userId;
             string email;
+            string role;
             try
             {
-                authenticated = _fakedllService.Login(request.Username, request.Password, out userId, out email);
+                authenticated = _fakedllService.Login(request.Username, request.Password, out userId, out email, out role);
             }
             catch (ArgumentException exception) when (exception.ParamName is "username" or "password")
             {
@@ -86,7 +87,8 @@ namespace BachelorProduct.Worker.Services
             {
                 Authenticated = authenticated,
                 UserId = userId,
-                Email = email
+                Email = email,
+                Role = role
             };
 
             return Task.FromResult(reply);

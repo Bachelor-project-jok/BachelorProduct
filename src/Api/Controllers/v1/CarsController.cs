@@ -21,7 +21,7 @@ public class CarsController : ControllerBase
     // WorkerHost copies them there from the DLL when the API starts.
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    [ProducesResponseType(typeof(List<Car>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(List<CarModel>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAllCars(CancellationToken cancellationToken)
     {
         var cars = await _carService.GetAllCarsAsync(cancellationToken);
@@ -30,7 +30,7 @@ public class CarsController : ControllerBase
 
     [HttpGet("{id:int}")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    [ProducesResponseType(typeof(Car), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(CarModel), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetCarById(int id, CancellationToken cancellationToken)
     {
@@ -39,11 +39,11 @@ public class CarsController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "Admin")]
-    [ProducesResponseType(typeof(Car), StatusCodes.Status201Created)]
+    [Authorize(Roles = "admin")]
+    [ProducesResponseType(typeof(CarModel), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> CreateCar([FromBody] Car car, CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateCar([FromBody] CarModel car, CancellationToken cancellationToken)
     {
         try
         {
@@ -57,12 +57,12 @@ public class CarsController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "admin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdateCar(int id, [FromBody] Car car, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateCar(int id, [FromBody] CarModel car, CancellationToken cancellationToken)
     {
         try
         {
@@ -76,7 +76,7 @@ public class CarsController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "admin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

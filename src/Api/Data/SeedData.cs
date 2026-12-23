@@ -32,7 +32,7 @@ public static class SeedData
         {
             var (manufacturer, models) = CarModels[random.Next(CarModels.Length)];
 
-            var car = new Car
+            var car = new CarModel
             {
                 Id = FirstCarId + i,
                 Manufacturer = manufacturer,

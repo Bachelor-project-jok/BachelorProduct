@@ -19,7 +19,7 @@ public class WishlistController : ControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(List<Car>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(List<CarModel>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ResponseCache(
         Duration = 1800,

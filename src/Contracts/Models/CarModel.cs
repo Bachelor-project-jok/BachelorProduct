@@ -1,6 +1,6 @@
 namespace BachelorProduct.Contracts.Models;
 
-public class Car
+public class CarModel
 {
     public int Id { get; set; }
     public string Manufacturer { get; set; } = "";

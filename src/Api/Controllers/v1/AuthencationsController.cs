@@ -15,18 +15,15 @@ public class AuthencationsController : ControllerBase
     private readonly IWorkerClient _workerClient;
     private readonly JwtService _jwtService;
     private readonly ITokenBlacklist _tokenBlacklist;
-    private readonly IConfiguration _configuration;
 
     public AuthencationsController(
         IWorkerClient workerGrpcClient,
         JwtService jwtService,
-        ITokenBlacklist tokenBlacklist,
-        IConfiguration configuration)
+        ITokenBlacklist tokenBlacklist)
     {
         _workerClient = workerGrpcClient;
         _jwtService = jwtService;
         _tokenBlacklist = tokenBlacklist;
-        _configuration = configuration;
     }
 
     [HttpGet("cars")]
@@ -82,8 +79,7 @@ public class AuthencationsController : ControllerBase
             bool isAuthenticated = reply.Authenticated;
             if (isAuthenticated)
             {
-                bool isAdmin = reply.UserId == _configuration.GetValue<int>("Admin:UserId");
-                string token = _jwtService.GenerateJwtToken(reply.UserId, request.Username, isAdmin);
+                string token = _jwtService.GenerateJwtToken(reply.UserId, request.Username, reply.Role);
                 return Ok(new { reply, token });
             }
             return Unauthorized(reply);

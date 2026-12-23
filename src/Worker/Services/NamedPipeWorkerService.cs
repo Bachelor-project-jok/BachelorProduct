@@ -112,14 +112,16 @@ public sealed class NamedPipeWorkerService : BackgroundService
                     request.Username,
                     request.Password,
                     out var userId,
-                    out var email);
+                    out var email,
+                    out var role);
 
                 return new WorkerPipeResponse
                 {
                     Success = true,
                     Authenticated = authenticated,
                     UserId = userId,
-                    Email = email
+                    Email = email,
+                    Role = role
                 };
             }
             case "BenchmarkEcho" when BenchmarkEchoData.Enabled(_configuration):

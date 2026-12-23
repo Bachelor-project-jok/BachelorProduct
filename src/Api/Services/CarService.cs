@@ -15,24 +15,24 @@ public class CarService
         _sanitizer = sanitizer;
     }
 
-    public async Task<List<Car>> GetAllCarsAsync(CancellationToken cancellationToken)
+    public async Task<List<CarModel>> GetAllCarsAsync(CancellationToken cancellationToken)
     {
         return await _carRepository.GetAllCarsAsync(cancellationToken);
     }
 
-    public async Task<Car?> GetCarByIdAsync(int id, CancellationToken cancellationToken)
+    public async Task<CarModel?> GetCarByIdAsync(int id, CancellationToken cancellationToken)
     {
         return await _carRepository.GetCarByIdAsync(id, cancellationToken);
     }
 
-    public async Task<Car> CreateCarAsync(Car car, CancellationToken cancellationToken)
+    public async Task<CarModel> CreateCarAsync(CarModel car, CancellationToken cancellationToken)
     {
         CleanCar(car);
         CheckCar(car);
         return await _carRepository.CreateCarAsync(car, cancellationToken);
     }
 
-    public async Task<bool> UpdateCarAsync(int id, Car car, CancellationToken cancellationToken)
+    public async Task<bool> UpdateCarAsync(int id, CarModel car, CancellationToken cancellationToken)
     {
         CleanCar(car);
         CheckCar(car);
@@ -44,13 +44,13 @@ public class CarService
         return await _carRepository.DeleteCarAsync(id, cancellationToken);
     }
 
-    private void CleanCar(Car car)
+    private void CleanCar(CarModel car)
     {
         car.Manufacturer = _sanitizer.Sanitize(car.Manufacturer);
         car.Name = _sanitizer.Sanitize(car.Name);
     }
 
-    private static void CheckCar(Car car)
+    private static void CheckCar(CarModel car)
     {
         if (string.IsNullOrWhiteSpace(car.Manufacturer))
         {

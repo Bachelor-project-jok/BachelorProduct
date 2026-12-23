@@ -1,5 +1,5 @@
-﻿using System.Runtime.InteropServices;
-
+﻿using System.Data;
+using System.Runtime.InteropServices;
 
 namespace BachelorProduct.Worker.Natives
 {
@@ -11,9 +11,8 @@ namespace BachelorProduct.Worker.Natives
         IntPtr GetUsers();
         bool Login(
             string username, string password,
-            out int userId, out IntPtr email);
+            out int userId, out IntPtr email, out IntPtr role);
     }
-
 
     internal sealed class FakedllNative : IFakedllNative
     {
@@ -21,11 +20,10 @@ namespace BachelorProduct.Worker.Natives
         public int GetDataCount() => Fakedll.GetDataCount();
         public IntPtr GetUsers() => Fakedll.GetUsers();
 
-
         public bool Login(
             string username, string password,
-            out int userId, out IntPtr email)
-            => Fakedll.Login(username, password, out userId, out email);
+            out int userId, out IntPtr email, out IntPtr role)
+            => Fakedll.Login(username, password, out userId, out email, out role);
     }
 
     internal static class Fakedll
@@ -71,6 +69,8 @@ namespace BachelorProduct.Worker.Natives
             [MarshalAs(UnmanagedType.LPStr)] string username,
             [MarshalAs(UnmanagedType.LPStr)] string password,
             out int userId,
-            out IntPtr email);
+            out IntPtr email,
+            out IntPtr role);
     }
 }
+

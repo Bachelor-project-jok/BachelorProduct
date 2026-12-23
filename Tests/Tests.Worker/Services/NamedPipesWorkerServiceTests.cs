@@ -21,7 +21,7 @@ public sealed class NamedPipesWorkerServiceTests
     [Fact]
     public async Task GetCars_ReturnsAllCarFields()
     {
-        _fakedllService.Setup(service => service.GetAllCars()).ReturnsAsync(new Car[]
+        _fakedllService.Setup(service => service.GetAllCars()).ReturnsAsync(new CarModel[]
         {
             new() { Id = 21, Manufacturer = "Volvo", Name = "XC60", Price = 55000, Year = 2025 },
             new() { Id = 37, Manufacturer = "Audi", Name = "A4", Price = 32000, Year = 2021 }
@@ -43,7 +43,7 @@ public sealed class NamedPipesWorkerServiceTests
     [Fact]
     public async Task GetUsers_ReturnsAllUserFields()
     {
-        _fakedllService.Setup(service => service.GetAllUsers()).ReturnsAsync(new User[]
+        _fakedllService.Setup(service => service.GetAllUsers()).ReturnsAsync(new UserModel[]
         {
             new() { Id = 42, Username = "alice", Email = "alice@example.com" },
             new() { Id = 73, Username = "bob", Email = "bob@example.com" }
@@ -63,12 +63,12 @@ public sealed class NamedPipesWorkerServiceTests
 
 
     [Theory]
-    [InlineData(true, 42, "alice@example.com")]
-    [InlineData(false, 0, "")]
+    [InlineData(true, 42, "alice@example.com", "admin")]
+    [InlineData(false, 0, "", "")]
     public async Task Login_WhenOperationCompletes_ReturnsAuthenticationResult(
-        bool authenticated, int userId, string email)
+        bool authenticated, int userId, string email, string role)
     {
-        _fakedllService.Setup(service => service.Login("alice", "password", out userId, out email))
+        _fakedllService.Setup(service => service.Login("alice", "password", out userId, out email, out role))
             .Returns(authenticated);
         await using var pipe = new NamedPipeTestHarness(_fakedllService.Object);
         await pipe.StartAsync();
@@ -81,13 +81,14 @@ public sealed class NamedPipesWorkerServiceTests
         Assert.Equal(authenticated, response.Authenticated);
         Assert.Equal(userId, response.UserId);
         Assert.Equal(email, response.Email);
+        Assert.Equal(role, response.Role);
     }
 
 
     [Fact]
     public async Task MalformedRequest_ReturnsAnErrorAndNextConnectionStillWorks()
     {
-        _fakedllService.Setup(service => service.GetAllCars()).ReturnsAsync(Array.Empty<Car>());
+        _fakedllService.Setup(service => service.GetAllCars()).ReturnsAsync(Array.Empty<CarModel>());
         await using var pipe = new NamedPipeTestHarness(_fakedllService.Object);
         await pipe.StartAsync();
 
@@ -146,7 +147,7 @@ public sealed class NamedPipesWorkerServiceTests
     [Fact]
     public async Task GetCars_OnlyCallsGetAllCarsOnce()
     {
-        _fakedllService.Setup(service => service.GetAllCars()).ReturnsAsync(Array.Empty<Car>());
+        _fakedllService.Setup(service => service.GetAllCars()).ReturnsAsync(Array.Empty<CarModel>());
         await using var pipe = new NamedPipeTestHarness(_fakedllService.Object);
         await pipe.StartAsync();
 
@@ -162,7 +163,7 @@ public sealed class NamedPipesWorkerServiceTests
     [Fact]
     public async Task GetUsers_OnlyCallsGetAllUsersOnce()
     {
-        _fakedllService.Setup(service => service.GetAllUsers()).ReturnsAsync(Array.Empty<User>());
+        _fakedllService.Setup(service => service.GetAllUsers()).ReturnsAsync(Array.Empty<UserModel>());
         await using var pipe = new NamedPipeTestHarness(_fakedllService.Object);
         await pipe.StartAsync();
 
@@ -182,7 +183,8 @@ public sealed class NamedPipesWorkerServiceTests
         const string password = " pass word ";
         var userId = 0;
         var email = string.Empty;
-        _fakedllService.Setup(service => service.Login(username, password, out userId, out email))
+        var role = string.Empty;
+        _fakedllService.Setup(service => service.Login(username, password, out userId, out email, out role))
             .Returns(false);
         await using var pipe = new NamedPipeTestHarness(_fakedllService.Object);
         await pipe.StartAsync();
@@ -191,7 +193,7 @@ public sealed class NamedPipesWorkerServiceTests
         await pipe.SendAsync("""{"operation":"Login","username":" alice ","password":" pass word "}""");
 
 
-        _fakedllService.Verify(service => service.Login(username, password, out userId, out email), Times.Once);
+        _fakedllService.Verify(service => service.Login(username, password, out userId, out email, out role), Times.Once);
         _fakedllService.VerifyNoOtherCalls();
     }
 
