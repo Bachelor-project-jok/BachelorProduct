@@ -132,12 +132,17 @@ Black-box tests inspect the socket's `SentFrames` and `CloseStatus`. White-box t
 
 
 ## NamedPipeWorkerService tests
+It is debatable if these are unit tests or integration tetst. reasons for calling the unit tests:
+A single class is tests, dependencoes are mocked/faked, they are isloated
+
+
+It is diffecult to unit test this lass because all logic are in functions the test project cant access. we can only acess ExecuteAsync()
+
+
+reasons for it being integration test. We actually start the worker, tests open actual OS named pipe so they are not only in-memory, htye use background threads(because of StartAsync and StopAsync), each test does many things(A single test exercises JSON parsing, routing, IFakedllService invocation, response mapping, JSON serialization, and pipe framing all at once)
 
 
 [NamedPipesWorkerServiceTests.cs](NamedPipesWorkerServiceTests.cs) contains both groups of tests and their pipe setup.
-
-
-These are component tests: they use a real local named pipe and mock `IFakedllService`. They do not start the Worker app, load the native DLL, or access private members.
 
 
 **Blackbox:** Checks car and user reply fields, login outcomes, unknown operations, enabled/disabled benchmark echo, and whether the service accepts a new connection after malformed JSON.
@@ -150,10 +155,3 @@ These are component tests: they use a real local named pipe and mock `IFakedllSe
 
 
 The private harness gives each test a unique pipe name and starts and stops the service through its public lifecycle. Each request opens a fresh connection, writes a newline-terminated JSON message, and reads one reply using the production `WorkerPipeResponse` contract. Connection, I/O, and shutdown have timeouts to keep failures from hanging the test run.
-
-
-
-
-
-
-
