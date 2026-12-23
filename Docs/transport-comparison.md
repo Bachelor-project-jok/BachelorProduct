@@ -1,6 +1,6 @@
 # Comparing gRPC, named pipes, and WebSockets
 
-The worker hosts all three transports at the same time. The gRPC service and protobuf contract are unchanged. Named pipes and WebSockets dispatch the same `GetCars` and `Login` operations to the same `IFakedllService`, so the native DLL and business logic are shared. `WorkerHost` (at startup) and `AuthencationsController` use `IWorkerClient`. Choose its implementation by setting `Worker:Transport` in `src/Api/appsettings.json` to `gRPC`, `NamedPipes` or `WebSockets`, then restart the API. The value is case-sensitive.
+The worker hosts all three transports at the same time. The gRPC service and protobuf contract are unchanged. Named pipes and WebSockets dispatch the same `GetCars` and `Login` operations to the same `IFakedllService`, so the native DLL and business logic are shared. `WorkerHost` (at startup) and `AuthenticationsController` use `IWorkerClient`. Choose its implementation by setting `Worker:Transport` in `src/Api/appsettings.json` to `gRPC`, `NamedPipes` or `WebSockets`, then restart the API. The value is case-sensitive.
 
 ## Run the API and worker
 
@@ -10,8 +10,8 @@ The API controller keeps the same routes regardless of the selected worker trans
 
 | Operation | API route |
 | --- | --- |
-| List items | `GET /api/v1/authencations/cars` |
-| Login | `POST /api/v1/authencations/tokens` |
+| List items | `GET /api/v1/authentications/cars` |
+| Login | `POST /api/v1/authentications/tokens` |
 
 All API operations use the registered `IWorkerClient` implementation. The routes accept the same request and return the same response shapes for each worker transport.
 
