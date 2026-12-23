@@ -12,13 +12,21 @@ These tests send requests to the real Worker process over gRPC, named pipes, and
 - `Natives\build32\fakedll.dll`, which the test project copies to its output.
 
 
-The Worker must run as an x86 process to load `fakedll.dll`. The fixtures launch it with `dotnet run --arch x86`, assign unique loopback ports and a unique named-pipe name, and wait for it to start.
+The Worker must run as an x86 process to load `fakedll.dll`. The fixtures reuse the Debug x86 build with `dotnet run --arch x86 --no-build`, assign unique loopback ports and a unique named-pipe name, and wait for it to start.
 
 
 ## Run the tests
 
 
-From the repository root, run the full test project:
+From the repository root, build the x86 Worker before running any of the integration tests:
+
+
+```powershell
+dotnet build .\src\Worker\BachelorProduct.Worker.csproj --configuration Debug --arch x86
+```
+
+
+Run the full test project:
 
 
 ```powershell
@@ -73,4 +81,5 @@ Benchmark tests are kept in separate files so they can be selected independently
 - **WebSockets:** login with valid, incorrect, and empty credentials; `GetCars` and `GetUsers`; unknown operations; benchmark echo enabled and disabled.
 
 
-The integration workflows install the x86 .NET SDK and run their selected test classes. No separate Worker-start step is needed because the fixtures manage the process lifecycle.
+The integration workflows install the x86 .NET SDK, build the x86 Worker once, and run their selected test classes. No separate Worker-start step is needed because the fixtures manage the process lifecycle.
+

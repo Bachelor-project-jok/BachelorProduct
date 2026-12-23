@@ -53,6 +53,7 @@ public class WorkerFixture : IAsyncLifetime
         startInfo.ArgumentList.Add(workerProject);
         startInfo.ArgumentList.Add("--configuration");
         startInfo.ArgumentList.Add("Debug");
+        startInfo.ArgumentList.Add("--no-build");
         startInfo.ArgumentList.Add("--no-launch-profile");
         startInfo.ArgumentList.Add("--arch");
         startInfo.ArgumentList.Add("x86");
