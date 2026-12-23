@@ -206,7 +206,7 @@ have to build the URLs itself. This is the end of the response for page 2 of 41:
 
 - `href` does not include the API's address. The frontend must put it in front, for example `http://localhost:5074`.
 - If `page` is higher than the last page, `prev` leads to the last page.
-- `PaginationLinks` in `src/Api/Services/Helpers` builds the links, and both controllers use it.
+- `PaginationLinks` in `src/Api/Services/Helpers` builds the links.
 
 ### Links on each car
 Each car in `GET /api/v1/cars`, `GET /api/v1/cars/{id}` and `GET /api/v1/wishlist` also has `links`.

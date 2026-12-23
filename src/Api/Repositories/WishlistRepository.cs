@@ -1,5 +1,4 @@
 using BachelorProduct.Api.Data;
-using BachelorProduct.Contracts.Dtos;
 using BachelorProduct.Contracts.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,21 +13,21 @@ public class WishlistRepository
         _db = db;
     }
 
-    public async Task<PagedResponse<CarModel>> GetCarsFromWishlistAsync(int userId, int page, int pageSize, CancellationToken cancellationToken)
+    public async Task<List<CarModel>> GetCarsFromWishlistAsync(int userId, int page, int pageSize, CancellationToken cancellationToken)
     {
-        var userWishlist = _db.Wishlists
+        return await _db.Wishlists
             .AsNoTracking()
-            .Where(wishlist => wishlist.UserId == userId);
-
-        var totalCount = await userWishlist.CountAsync(cancellationToken);
-        var cars = await userWishlist
+            .Where(wishlist => wishlist.UserId == userId)
             .OrderBy(wishlist => wishlist.CarId)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(wishlist => wishlist.Car)
             .ToListAsync(cancellationToken);
+    }
 
-        return new PagedResponse<CarModel> { Results = cars, Page = page, PageSize = pageSize, TotalCount = totalCount };
+    public async Task<int> CountCarsInWishlistAsync(int userId, CancellationToken cancellationToken)
+    {
+        return await _db.Wishlists.CountAsync(wishlist => wishlist.UserId == userId, cancellationToken);
     }
 
     public async Task<bool> AddCarToWishlistAsync(int userId, int carId, CancellationToken cancellationToken)

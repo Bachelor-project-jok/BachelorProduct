@@ -1,4 +1,5 @@
 using BachelorProduct.Api.Repositories;
+using BachelorProduct.Api.Services.Helpers;
 using BachelorProduct.Contracts.Dtos;
 using BachelorProduct.Contracts.Models;
 using Ganss.Xss;
@@ -16,14 +17,27 @@ public class CarService
         _sanitizer = sanitizer;
     }
 
-    public async Task<PagedResponse<CarModel>> GetCarsPageAsync(PaginationQuery pagination, CancellationToken cancellationToken)
+    public async Task<PagedResponse<CarResponse>> GetCarsPageAsync(PaginationQuery pagination, string path, bool isAdmin, CancellationToken cancellationToken)
     {
-        return await _carRepository.GetCarsPageAsync(pagination.Page, pagination.PageSize, cancellationToken);
+        var cars = await _carRepository.GetCarsPageAsync(pagination.Page, pagination.PageSize, cancellationToken);
+        var totalCount = await _carRepository.CountCarsAsync(cancellationToken);
+
+        var response = new PagedResponse<CarResponse>
+        {
+            Results = cars.Select(car => CarLinks.ToResponse(car, isAdmin)).ToList(),
+            Page = pagination.Page,
+            PageSize = pagination.PageSize,
+            TotalCount = totalCount
+        };
+        response.Links = PaginationLinks.Create(path, response.Page, response.PageSize, response.TotalPages);
+
+        return response;
     }
 
-    public async Task<CarModel?> GetCarByIdAsync(int id, CancellationToken cancellationToken)
+    public async Task<CarResponse?> GetCarByIdAsync(int id, bool isAdmin, CancellationToken cancellationToken)
     {
-        return await _carRepository.GetCarByIdAsync(id, cancellationToken);
+        var car = await _carRepository.GetCarByIdAsync(id, cancellationToken);
+        return car is null ? null : CarLinks.ToResponse(car, isAdmin);
     }
 
     public async Task<CarModel> CreateCarAsync(CarModel car, CancellationToken cancellationToken)

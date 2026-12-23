@@ -1,5 +1,4 @@
 using BachelorProduct.Api.Services;
-using BachelorProduct.Api.Services.Helpers;
 using BachelorProduct.Contracts.Dtos;
 using BachelorProduct.Contracts.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -27,17 +26,9 @@ public class CarsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetCarsPage([FromQuery] PaginationQuery pagination, CancellationToken cancellationToken)
     {
-        var carsPage = await _carService.GetCarsPageAsync(pagination, cancellationToken);
         var isAdmin = User.IsInRole("admin");
-
-        return Ok(new PagedResponse<CarResponse>
-        {
-            Results = carsPage.Results.Select(car => CarLinks.ToResponse(car, isAdmin)).ToList(),
-            Page = carsPage.Page,
-            PageSize = carsPage.PageSize,
-            TotalCount = carsPage.TotalCount,
-            Links = PaginationLinks.Create(Request.Path, carsPage.Page, carsPage.PageSize, carsPage.TotalPages)
-        });
+        var carsPage = await _carService.GetCarsPageAsync(pagination, Request.Path, isAdmin, cancellationToken);
+        return Ok(carsPage);
     }
 
     [HttpGet("{id:int}")]
@@ -46,13 +37,9 @@ public class CarsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetCarById(int id, CancellationToken cancellationToken)
     {
-        var car = await _carService.GetCarByIdAsync(id, cancellationToken);
-        if (car is null)
-        {
-            return NotFound();
-        }
-
-        return Ok(CarLinks.ToResponse(car, User.IsInRole("admin")));
+        var isAdmin = User.IsInRole("admin");
+        var car = await _carService.GetCarByIdAsync(id, isAdmin, cancellationToken);
+        return car is null ? NotFound() : Ok(car);
     }
 
     [HttpPost]

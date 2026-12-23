@@ -1,6 +1,5 @@
 using System.Security.Claims;
-using BachelorProduct.Api.Repositories;
-using BachelorProduct.Api.Services.Helpers;
+using BachelorProduct.Api.Services;
 using BachelorProduct.Contracts.Dtos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,11 +11,11 @@ namespace BachelorProduct.Api.Controllers.v1;
 [Route("api/v1/wishlist")]
 public class WishlistController : ControllerBase
 {
-    private readonly WishlistRepository _wishlistRepository;
+    private readonly WishlistService _wishlistService;
 
-    public WishlistController(WishlistRepository wishlistRepository)
+    public WishlistController(WishlistService wishlistService)
     {
-        _wishlistRepository = wishlistRepository;
+        _wishlistService = wishlistService;
     }
 
     [HttpGet]
@@ -29,17 +28,8 @@ public class WishlistController : ControllerBase
         VaryByHeader = "Authorization")]
     public async Task<IActionResult> GetCarsFromWishlist([FromQuery] PaginationQuery pagination, CancellationToken cancellationToken)
     {
-        var carsPage = await _wishlistRepository.GetCarsFromWishlistAsync(
-            GetUserId(), pagination.Page, pagination.PageSize, cancellationToken);
-
-        return Ok(new PagedResponse<CarResponse>
-        {
-            Results = carsPage.Results.Select(CarLinks.ToWishlistResponse).ToList(),
-            Page = carsPage.Page,
-            PageSize = carsPage.PageSize,
-            TotalCount = carsPage.TotalCount,
-            Links = PaginationLinks.Create(Request.Path, carsPage.Page, carsPage.PageSize, carsPage.TotalPages)
-        });
+        var carsPage = await _wishlistService.GetCarsFromWishlistAsync(GetUserId(), pagination, Request.Path, cancellationToken);
+        return Ok(carsPage);
     }
 
     [HttpPost("{carId:int}")]
@@ -49,7 +39,7 @@ public class WishlistController : ControllerBase
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> AddCarToWishlist(int carId, CancellationToken cancellationToken)
     {
-        var added = await _wishlistRepository.AddCarToWishlistAsync(GetUserId(), carId, cancellationToken);
+        var added = await _wishlistService.AddCarToWishlistAsync(GetUserId(), carId, cancellationToken);
         return added ? NoContent() : NotFound();
     }
 
@@ -60,7 +50,7 @@ public class WishlistController : ControllerBase
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> RemoveCarFromWishlist(int carId, CancellationToken cancellationToken)
     {
-        var removed = await _wishlistRepository.RemoveCarFromWishlistAsync(GetUserId(), carId, cancellationToken);
+        var removed = await _wishlistService.RemoveCarFromWishlistAsync(GetUserId(), carId, cancellationToken);
         return removed ? NoContent() : NotFound();
     }
 
