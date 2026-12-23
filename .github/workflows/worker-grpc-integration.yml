@@ -11,6 +11,9 @@ on:
       - src/Worker/Natives/Fakedll.cs
       - src/Contracts/Protos/worker.proto
       - Tests/Tests.Worker/IntegrationTests/GrpcTests.cs
+      - .github/workflows/worker-grpc-integration-tests.yml
+  workflow_dispatch:
+
 
 
 permissions:

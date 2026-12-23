@@ -11,6 +11,8 @@ on:
       - src/Worker/Natives/Fakedll.cs
       - src/Contracts/NamedPipes/**
       - Tests/Tests.Worker/IntegrationTests/NamedPipesTests.cs
+      - .github/workflows/worker-named-pipes-integration-tests.yml
+  workflow_dispatch:
 
 
 
