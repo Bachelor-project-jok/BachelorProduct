@@ -13,6 +13,7 @@ function WishlistPage() {
     return (
       hasLink(car, 'remove-from-wishlist') && (
         <button
+          className="danger"
           aria-label={`Remove ${carName}`}
           onClick={() =>
             runLink(car, 'remove-from-wishlist', `${carName} was removed from your wishlist.`)
@@ -27,8 +28,8 @@ function WishlistPage() {
   return (
     <main>
       <h1>Wishlist</h1>
-      {message && <p role="status">{message}</p>}
-      {error && <p role="alert">{error}</p>}
+      {message && <p className="toast" role="status">{message}</p>}
+      {error && <p className={carPage ? 'toast' : undefined} role="alert">{error}</p>}
       {!carPage && !error && <p>Loading...</p>}
       {carPage?.totalCount === 0 && <p>Your wishlist is empty.</p>}
       {carPage && carPage.totalCount > 0 && (

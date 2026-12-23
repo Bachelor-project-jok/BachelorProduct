@@ -79,10 +79,27 @@ export function hasLink(car: Car, rel: string) {
   return car.links.some((link) => link.rel === rel)
 }
 
+async function isInWishlist(car: Car) {
+  let path: string | undefined = '/api/v1/wishlist?page=1&pageSize=100'
+
+  while (path !== undefined) {
+    const wishlist: CarPage = await getCars(path)
+    if (wishlist.results.some((savedCar) => savedCar.id === car.id)) {
+      return true
+    }
+    path = wishlist.links.find((link) => link.rel === 'next')?.href
+  }
+
+  return false
+}
+
 export async function followLink(car: Car, rel: string, input?: CarInput) {
   const link = car.links.find((link) => link.rel === rel)
   if (link === undefined) {
     throw new Error(ERROR_MESSAGES[403])
+  }
+  if (rel === 'add-to-wishlist' && (await isInWishlist(car))) {
+    throw new Error(`${car.manufacturer} ${car.name} is already in your wishlist.`)
   }
 
   await request(link.href, link.method, input)

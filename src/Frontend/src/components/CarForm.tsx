@@ -38,7 +38,7 @@ function CarForm({ car, onSaved, onCancel }: CarFormProps) {
   }
 
   return (
-    <main>
+    <main className="small">
       <h1>{car ? 'Edit car' : 'New car'}</h1>
       <form onSubmit={handleSave}>
         <label>
@@ -53,31 +53,35 @@ function CarForm({ car, onSaved, onCancel }: CarFormProps) {
           Model
           <input value={name} onChange={(event) => setName(event.target.value)} required />
         </label>
-        <label>
-          Year
-          <input
-            type="number"
-            value={year}
-            onChange={(event) => setYear(event.target.value)}
-            required
-          />
-        </label>
-        <label>
-          Price
-          <input
-            type="number"
-            value={price}
-            onChange={(event) => setPrice(event.target.value)}
-            required
-          />
-        </label>
+        <div className="fields">
+          <label>
+            Year
+            <input
+              type="number"
+              value={year}
+              onChange={(event) => setYear(event.target.value)}
+              required
+            />
+          </label>
+          <label>
+            Price
+            <input
+              type="number"
+              value={price}
+              onChange={(event) => setPrice(event.target.value)}
+              required
+            />
+          </label>
+        </div>
+        {error && <p role="alert">{error}</p>}
         <div className="buttons">
-          <button disabled={saving}>Save</button>
+          <button className="primary" disabled={saving}>
+            Save
+          </button>
           <button type="button" onClick={onCancel}>
             Cancel
           </button>
         </div>
-        {error && <p role="alert">{error}</p>}
       </form>
     </main>
   )
