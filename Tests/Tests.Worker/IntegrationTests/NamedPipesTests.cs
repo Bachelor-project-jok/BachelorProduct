@@ -57,10 +57,10 @@ public sealed class NamedPipesTests(WorkerFixture worker)
 
 
     [Theory]
-    [InlineData("user1", "password1")]
-    [InlineData("user2", "password2")]
-    [InlineData("user3", "password3")]
-    public async Task Login_ReturnsAuthenticated(string username, string password)
+    [InlineData("user1", "password1", "admin")]
+    [InlineData("user2", "password2", "user")]
+    [InlineData("user3", "password3", "user")]
+    public async Task Login_ReturnsAuthenticated(string username, string password, string role)
     {
         var response = await worker.SendAsync(new WorkerPipeRequest
         {
@@ -72,6 +72,28 @@ public sealed class NamedPipesTests(WorkerFixture worker)
 
         Assert.True(response.Authenticated);
         Assert.Equal(username + "@example.com", response.Email);
+        Assert.Equal(role, response.Role);
+    }
+
+
+    [Theory]
+    [InlineData("wronguser", "wrongpassword")]
+    [InlineData("user1", "wrongpassword")]
+    public async Task LoginWrongCredentials_ReturnsEmptyRole(string username, string password)
+    {
+        var response = await worker.SendAsync(new WorkerPipeRequest
+        {
+            Operation = "Login",
+            Username = username,
+            Password = password
+        });
+
+
+        Assert.True(response.Success, response.Error);
+        Assert.False(response.Authenticated);
+        Assert.Equal(0, response.UserId);
+        Assert.Equal(string.Empty, response.Email);
+        Assert.Equal(string.Empty, response.Role);
     }
 
 
