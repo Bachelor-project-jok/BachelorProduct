@@ -1,6 +1,5 @@
 using BachelorProduct.Api.Services;
 using BachelorProduct.Contracts.Dtos;
-using BachelorProduct.Contracts.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -44,10 +43,10 @@ public class CarsController : ControllerBase
 
     [HttpPost]
     [Authorize(Roles = "admin")]
-    [ProducesResponseType(typeof(CarModel), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(CarResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> CreateCar([FromBody] CarModel car, CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateCar([FromBody] CarRequest car, CancellationToken cancellationToken)
     {
         try
         {
@@ -66,7 +65,7 @@ public class CarsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdateCar(int id, [FromBody] CarModel car, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateCar(int id, [FromBody] CarRequest car, CancellationToken cancellationToken)
     {
         try
         {
