@@ -13,6 +13,13 @@ export type Car = {
   links: Link[]
 }
 
+export type CarInput = {
+  manufacturer: string
+  name: string
+  price: number
+  year: number
+}
+
 export type CarPage = {
   results: Car[]
   page: number

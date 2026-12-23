@@ -51,6 +51,15 @@ nav {
   margin-top: 16px;
 }
 
+.buttons {
+  display: flex;
+  gap: 8px;
+}
+
+[role='status'] {
+  color: #1b6e2e;
+}
+
 [role='alert'] {
   margin: 0;
   color: #b00020;
