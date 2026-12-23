@@ -12,6 +12,8 @@ on:
       - src/Contracts/Protos/worker.proto
       - Tests/Tests.Worker/IntegrationTests/GrpcTests.cs
       - .github/workflows/worker-grpc-integration-tests.yml
+      - Tests/Tests.Worker/Tests.Worker.csproj
+
   workflow_dispatch:
 
 
@@ -46,6 +48,8 @@ jobs:
           $dotnetRoot | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8
           "DOTNET_ROOT_X86=$dotnetRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
+      - name: Build x86 worker
+        run: dotnet build src\Worker\BachelorProduct.Worker.csproj --configuration Debug --arch x86
 
       - name: Run gRPC integration tests
         run: dotnet test Tests\Tests.Worker\Tests.Worker.csproj --configuration Debug --filter FullyQualifiedName~Tests.Worker.IntegrationTests.GrpcTests --verbosity normal

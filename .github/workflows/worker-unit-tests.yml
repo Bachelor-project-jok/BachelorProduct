@@ -7,7 +7,8 @@ on:
       - '**'
     paths:
       - src/Worker/**
-      - Tests/Tests.Worker/**
+      - Tests/Tests.Worker/Services/**
+      - Tests/Tests.Worker/Tests.Worker.csproj
       - Natives/build32/**
       - .github/workflows/worker-tests.yml
 
@@ -35,5 +36,5 @@ jobs:
           architecture: x86
 
 
-      - name: Run worker tests
-        run: dotnet test Tests\Tests.Worker\Tests.Worker.csproj --configuration Debug --verbosity normal
+      - name: Run worker service tests
+        run: dotnet test Tests\Tests.Worker\Tests.Worker.csproj --configuration Debug --filter "FullyQualifiedName~Tests.Worker.Services." --verbosity normal
