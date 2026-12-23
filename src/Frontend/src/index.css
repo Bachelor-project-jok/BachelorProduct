@@ -51,6 +51,15 @@ nav {
   margin-top: 16px;
 }
 
+header nav {
+  gap: 24px;
+  margin-top: 0;
+}
+
+nav a.active {
+  font-weight: bold;
+}
+
 .buttons {
   display: flex;
   gap: 8px;

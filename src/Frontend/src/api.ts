@@ -34,6 +34,7 @@ async function request(path: string, method = 'GET', body?: unknown) {
     method,
     headers,
     body: JSON.stringify(body),
+    cache: 'no-store',
   }).catch(() => {
     throw new Error('Could not reach the API. Is it running?')
   })
@@ -72,6 +73,10 @@ export async function getCars(path: string): Promise<CarPage> {
 
 export async function createCar(input: CarInput) {
   await request('/api/v1/cars', 'POST', input)
+}
+
+export function hasLink(car: Car, rel: string) {
+  return car.links.some((link) => link.rel === rel)
 }
 
 export async function followLink(car: Car, rel: string, input?: CarInput) {
