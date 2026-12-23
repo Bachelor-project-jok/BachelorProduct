@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { followLink, getCars } from '../api'
 import type { Car, CarPage } from '../types'
 
@@ -8,6 +8,7 @@ export function useCarPage(startPath: string) {
   const [carPage, setCarPage] = useState<CarPage | null>(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const running = useRef(false)
 
   useEffect(() => {
     let ignore = false
@@ -25,7 +26,6 @@ export function useCarPage(startPath: string) {
         }
 
         setCarPage(newPage)
-        setError('')
       })
       .catch((error: Error) => {
         if (!ignore) {
@@ -40,14 +40,21 @@ export function useCarPage(startPath: string) {
 
   function navigate(newPath: string) {
     setMessage('')
+    setError('')
     setPath(newPath)
   }
 
   function reload() {
+    setError('')
     setReloads((count) => count + 1)
   }
 
   async function runLink(car: Car, rel: string, successMessage: string) {
+    if (running.current) {
+      return
+    }
+
+    running.current = true
     setMessage('')
     setError('')
 
@@ -57,6 +64,8 @@ export function useCarPage(startPath: string) {
       reload()
     } catch (error) {
       setError((error as Error).message)
+    } finally {
+      running.current = false
     }
   }
 

@@ -26,7 +26,7 @@ function LoginPage({ onLogin }: LoginPageProps) {
   }
 
   return (
-    <main>
+    <main className="small">
       <h1>Log in</h1>
       <form onSubmit={handleLogin}>
         <label>
@@ -48,8 +48,12 @@ function LoginPage({ onLogin }: LoginPageProps) {
             required
           />
         </label>
-        <button disabled={loading}>Log in</button>
         {error && <p role="alert">{error}</p>}
+        <div className="buttons">
+          <button className="primary" disabled={loading}>
+            Log in
+          </button>
+        </div>
       </form>
     </main>
   )
