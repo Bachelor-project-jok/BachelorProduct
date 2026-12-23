@@ -17,11 +17,12 @@ The API does not start if the value is misspelled.
 
 ## JWT configuration
 Creating, updating and deleting cars in `CarsController` requires the admin role. These endpoints use
-`[Authorize(Roles = "Admin")]`, which checks that the JWT contains the claim `role: Admin`.
+`[Authorize(Roles = "admin")]`, which checks that the JWT contains the claim `role: admin`.
 
-- The admin is the user whose ID matches `Admin:UserId` in `appsettings.json`.
-- When that user logs in, `JwtService` adds `role: Admin` to the token.
-- A logged-in user without the role gets 403 Forbidden. A request without a valid token gets 401 Unauthorized.
+- The DLL decides each user's role. `user1` has the role `admin`, and the other users have the role `user`.
+- When a user logs in, the worker returns the role from the DLL, and `JwtService` adds it to the token.
+- The role is case-sensitive, so write `admin` with a lowercase a.
+- A logged-in user without the admin role gets 403 Forbidden. A request without a valid token gets 401 Unauthorized.
 
 All logged-in users can view cars.
 
@@ -47,8 +48,7 @@ public async Task<IActionResult> GetCars(CancellationToken cancellationToken)
 ```
 
 The API creates a JWT after a successful login. The JWT contains the user's
-ID and username, plus `role: Admin` if the user is the admin. It is signed with
-the configured `Jwt:Key`.
+ID, username and role. It is signed with the configured `Jwt:Key`.
 
 
 The key must not be stored in `appsettings.json` or committed to source
