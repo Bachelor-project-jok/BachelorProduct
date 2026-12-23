@@ -1,0 +1,65 @@
+import { clearToken, getToken, getTokenId, saveToken } from './auth'
+
+const API_URL = import.meta.env.VITE_API_URL
+
+const ERROR_MESSAGES: Record<number, string> = {
+  401: 'Wrong username or password.',
+  403: 'You do not have permission to do this.',
+  404: 'Not found.',
+  503: 'The Worker is not available. Try again later.',
+}
+
+async function getErrorMessage(response: Response): Promise<string> {
+  if (response.status === 400) {
+    const body = await response.json().catch(() => null)
+    return body?.message ?? 'The information is not valid.'
+  }
+
+  return ERROR_MESSAGES[response.status] ?? 'Something went wrong. Try again.'
+}
+
+async function request(path: string, method = 'GET', body?: unknown) {
+  const token = getToken()
+  const headers = new Headers()
+
+  if (token !== null) {
+    headers.set('Authorization', `Bearer ${token}`)
+  }
+  if (body !== undefined) {
+    headers.set('Content-Type', 'application/json')
+  }
+
+  const response = await fetch(API_URL + path, {
+    method,
+    headers,
+    body: JSON.stringify(body),
+  }).catch(() => {
+    throw new Error('Could not reach the API. Is it running?')
+  })
+
+  if (response.status === 401 && token !== null) {
+    clearToken()
+    window.location.reload()
+    throw new Error('Your login has expired. Log in again.')
+  }
+  if (!response.ok) {
+    throw new Error(await getErrorMessage(response))
+  }
+
+  return response
+}
+
+export async function login(username: string, password: string) {
+  const response = await request('/api/v1/authentications/tokens', 'POST', { username, password })
+  const { token } = await response.json()
+  saveToken(token)
+}
+
+export async function logout() {
+  try {
+    await request(`/api/v1/authentications/tokens/${getTokenId()}`, 'POST')
+  } catch {
+    console.warn('The API could not cancel the token. It stays valid until it expires.')
+  }
+  clearToken()
+}
