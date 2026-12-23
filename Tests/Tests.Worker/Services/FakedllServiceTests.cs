@@ -99,7 +99,7 @@ public sealed class FakedllServiceTests
         string? username, string? password, string parameterName)
     {
         Assert.Throws<ArgumentNullException>(parameterName,
-            () => _sut.Login(username!, password!, out _, out _));
+            () => _sut.Login(username!, password!, out _, out _, out _));
     }
 
 
@@ -118,7 +118,7 @@ public sealed class FakedllServiceTests
         string username, string password, string parameterName)
     {
         Assert.Throws<ArgumentException>(parameterName,
-            () => _sut.Login(username, password, out _, out _));
+            () => _sut.Login(username, password, out _, out _, out _));
     }
 
 
@@ -130,16 +130,18 @@ public sealed class FakedllServiceTests
     {
         var nativeUserId = 42;
         var emailPointer = IntPtr.Zero;
-        _mockDll.Setup(dll => dll.Login(" user ", password, out nativeUserId, out emailPointer))
+        var rolePointer = IntPtr.Zero;
+        _mockDll.Setup(dll => dll.Login(" user ", password, out nativeUserId, out emailPointer, out rolePointer))
             .Returns(true);
 
 
-        var authenticated = _sut.Login(" user ", password, out var userId, out var email);
+        var authenticated = _sut.Login(" user ", password, out var userId, out var email, out var role);
 
 
         Assert.True(authenticated);
         Assert.Equal(42, userId);
         Assert.Equal(string.Empty, email);
+        Assert.Equal(string.Empty, role);
     }
 
 
@@ -148,22 +150,25 @@ public sealed class FakedllServiceTests
     {
         var nativeUserId = 42;
         var emailPointer = Marshal.StringToHGlobalAnsi("alice@example.com");
+        var rolePointer = Marshal.StringToHGlobalAnsi("admin");
         try
         {
-            _mockDll.Setup(dll => dll.Login("alice", "password", out nativeUserId, out emailPointer))
+            _mockDll.Setup(dll => dll.Login("alice", "password", out nativeUserId, out emailPointer, out rolePointer))
                 .Returns(true);
 
 
-            var authenticated = _sut.Login("alice", "password", out var userId, out var email);
+            var authenticated = _sut.Login("alice", "password", out var userId, out var email, out var role);
 
 
             Assert.True(authenticated);
             Assert.Equal(42, userId);
             Assert.Equal("alice@example.com", email);
+            Assert.Equal("admin", role);
         }
         finally
         {
             Marshal.FreeHGlobal(emailPointer);
+            Marshal.FreeHGlobal(rolePointer);
         }
     }
 
@@ -173,16 +178,18 @@ public sealed class FakedllServiceTests
     {
         var nativeUserId = 0;
         var emailPointer = IntPtr.Zero;
-        _mockDll.Setup(dll => dll.Login("alice", "wrong-password", out nativeUserId, out emailPointer))
+        var rolePointer = IntPtr.Zero;
+        _mockDll.Setup(dll => dll.Login("alice", "wrong-password", out nativeUserId, out emailPointer, out rolePointer))
             .Returns(false);
 
 
-        var authenticated = _sut.Login("alice", "wrong-password", out var userId, out var email);
+        var authenticated = _sut.Login("alice", "wrong-password", out var userId, out var email, out var role);
 
 
         Assert.False(authenticated);
         Assert.Equal(0, userId);
         Assert.Equal(string.Empty, email);
+        Assert.Equal(string.Empty, role);
     }
 
 
@@ -339,13 +346,14 @@ public sealed class FakedllServiceTests
         string? username, string? password)
     {
         Assert.ThrowsAny<ArgumentException>(
-            () => _sut.Login(username!, password!, out _, out _));
+            () => _sut.Login(username!, password!, out _, out _, out _));
 
 
         _mockDll.Verify(dll => dll.Login(
             It.IsAny<string>(),
             It.IsAny<string>(),
             out It.Ref<int>.IsAny,
+            out It.Ref<IntPtr>.IsAny,
             out It.Ref<IntPtr>.IsAny), Times.Never);
         _mockDll.VerifyNoOtherCalls();
     }
@@ -360,16 +368,17 @@ public sealed class FakedllServiceTests
         const string password = " password ";
         var nativeUserId = authenticated ? 42 : 0;
         var emailPointer = IntPtr.Zero;
-        _mockDll.Setup(dll => dll.Login(username, password, out nativeUserId, out emailPointer))
+        var rolePointer = IntPtr.Zero;
+        _mockDll.Setup(dll => dll.Login(username, password, out nativeUserId, out emailPointer, out rolePointer))
             .Returns(authenticated);
 
 
-        var result = _sut.Login(username, password, out _, out _);
+        var result = _sut.Login(username, password, out _, out _, out _);
 
 
         Assert.Equal(authenticated, result);
         _mockDll.Verify(
-            dll => dll.Login(username, password, out nativeUserId, out emailPointer),
+            dll => dll.Login(username, password, out nativeUserId, out emailPointer, out rolePointer),
             Times.Once);
         _mockDll.VerifyNoOtherCalls();
     }
@@ -382,16 +391,17 @@ public sealed class FakedllServiceTests
     {
         var nativeUserId = authenticated ? 42 : 0;
         var emailPointer = IntPtr.Zero;
-        _mockDll.Setup(dll => dll.Login("alice", "password", out nativeUserId, out emailPointer))
+        var rolePointer = IntPtr.Zero;
+        _mockDll.Setup(dll => dll.Login("alice", "password", out nativeUserId, out emailPointer, out rolePointer))
             .Returns(authenticated);
 
 
-        _sut.Login("alice", "password", out _, out _);
-        _sut.Login("alice", "password", out _, out _);
+        _sut.Login("alice", "password", out _, out _, out _);
+        _sut.Login("alice", "password", out _, out _, out _);
 
 
         _mockDll.Verify(
-            dll => dll.Login("alice", "password", out nativeUserId, out emailPointer),
+            dll => dll.Login("alice", "password", out nativeUserId, out emailPointer, out rolePointer),
             Times.Exactly(2));
         _mockDll.VerifyNoOtherCalls();
     }
@@ -407,17 +417,18 @@ public sealed class FakedllServiceTests
             : new DllNotFoundException("fakedll.dll");
         var nativeUserId = 0;
         var emailPointer = IntPtr.Zero;
-        _mockDll.Setup(dll => dll.Login("alice", "password", out nativeUserId, out emailPointer))
+        var rolePointer = IntPtr.Zero;
+        _mockDll.Setup(dll => dll.Login("alice", "password", out nativeUserId, out emailPointer, out rolePointer))
             .Throws(nativeException);
 
 
         var exception = Assert.Throws(nativeException.GetType(),
-            () => _sut.Login("alice", "password", out _, out _));
+            () => _sut.Login("alice", "password", out _, out _, out _));
 
 
         Assert.Same(nativeException, exception);
         _mockDll.Verify(
-            dll => dll.Login("alice", "password", out nativeUserId, out emailPointer),
+            dll => dll.Login("alice", "password", out nativeUserId, out emailPointer, out rolePointer),
             Times.Once);
         _mockDll.VerifyNoOtherCalls();
     }

@@ -14,6 +14,7 @@ public sealed class WorkerWebSocketResponse
     public bool Authenticated { get; set; }
     public int UserId { get; set; }
     public string Email { get; set; } = string.Empty;
+    public string Role { get; set; } = string.Empty;
     public List<WorkerWebSocketCar> Cars { get; set; } = [];
     public List<WorkerWebSocketUser> Users { get; set; } = [];
 }

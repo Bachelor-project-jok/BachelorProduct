@@ -52,7 +52,8 @@ builder.Services
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Key)),
             ValidateLifetime = true,
-            ClockSkew = TimeSpan.Zero
+            ClockSkew = TimeSpan.Zero,
+            RoleClaimType = "role"
         };
         // Reject tokens that were revoked by logging out
         options.Events = new JwtBearerEvents
@@ -92,6 +93,7 @@ builder.Services.AddScoped<IHtmlSanitizer, HtmlSanitizer>();
 builder.Services.AddScoped<CarRepository>();
 builder.Services.AddScoped<UserRepository>();
 builder.Services.AddScoped<WishlistRepository>();
+builder.Services.AddScoped<CarService>();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
@@ -139,6 +141,12 @@ switch (workerTransport)
 }
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    SeedData.SeedCars(db);
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

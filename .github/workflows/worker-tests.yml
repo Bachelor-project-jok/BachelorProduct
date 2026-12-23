@@ -9,6 +9,8 @@ on:
       - src/Worker/**
       - Tests/Tests.Worker/**
       - Natives/build32/**
+      - .github/workflows/worker-tests.yml
+
   workflow_dispatch:
 
 

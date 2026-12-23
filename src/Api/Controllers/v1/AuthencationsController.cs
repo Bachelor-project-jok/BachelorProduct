@@ -79,7 +79,7 @@ public class AuthencationsController : ControllerBase
             bool isAuthenticated = reply.Authenticated;
             if (isAuthenticated)
             {
-                string token = _jwtService.GenerateJwtToken(reply.UserId, request.Username);
+                string token = _jwtService.GenerateJwtToken(reply.UserId, request.Username, reply.Role);
                 return Ok(new { reply, token });
             }
             return Unauthorized(reply);

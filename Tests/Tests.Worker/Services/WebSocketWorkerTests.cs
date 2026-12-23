@@ -1,6 +1,3 @@
-using System.Net.WebSockets;
-using System.Text;
-using System.Text.Json;
 using BachelorProduct.Contracts.Models;
 using BachelorProduct.Contracts.WebSockets;
 using BachelorProduct.Worker.Services;
@@ -9,6 +6,9 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using System.Net.WebSockets;
+using System.Text;
+using System.Text.Json;
 
 
 namespace Tests.Worker.Services;
@@ -37,7 +37,7 @@ public sealed class WebSocketWorkerTests
     [Fact]
     public async Task HandleAsync_WhenGetCarsRequestIsFragmented_ReturnsAllCarFields()
     {
-        _fakedllService.Setup(service => service.GetAllCars()).ReturnsAsync(new Car[]
+        _fakedllService.Setup(service => service.GetAllCars()).ReturnsAsync(new CarModel[]
         {
             new() { Id = 21, Manufacturer = "Volvo", Name = "XC60", Price = 55000, Year = 2025 },
             new() { Id = 37, Manufacturer = "Audi", Name = "A4", Price = 32000, Year = 2021 }
@@ -59,7 +59,7 @@ public sealed class WebSocketWorkerTests
     [Fact]
     public async Task HandleAsync_WhenGetUsersIsRequested_ReturnsAllUserFields()
     {
-        _fakedllService.Setup(service => service.GetAllUsers()).ReturnsAsync(new User[]
+        _fakedllService.Setup(service => service.GetAllUsers()).ReturnsAsync(new UserModel[]
         {
             new() { Id = 42, Username = "alice", Email = "alice@example.com" },
             new() { Id = 73, Username = "bob", Email = "bob@example.com" }
@@ -79,12 +79,12 @@ public sealed class WebSocketWorkerTests
 
 
     [Theory]
-    [InlineData("valid-password", true, 42, "alice@example.com")]
-    [InlineData("wrong-password", false, 0, "")]
+    [InlineData("valid-password", true, 42, "alice@example.com", "admin")]
+    [InlineData("wrong-password", false, 0, "", "")]
     public async Task HandleAsync_WhenLoginCompletes_ReturnsAuthenticationResult(
-        string password, bool authenticated, int userId, string email)
+        string password, bool authenticated, int userId, string email, string role)
     {
-        _fakedllService.Setup(service => service.Login("alice", password, out userId, out email))
+        _fakedllService.Setup(service => service.Login("alice", password, out userId, out email, out role))
             .Returns(authenticated);
 
 
@@ -103,6 +103,7 @@ public sealed class WebSocketWorkerTests
         Assert.Equal(authenticated, response.Authenticated);
         Assert.Equal(userId, response.UserId);
         Assert.Equal(email, response.Email);
+        Assert.Equal(role, response.Role);
     }
 
 
@@ -165,7 +166,7 @@ public sealed class WebSocketWorkerTests
     [Fact]
     public async Task HandleAsync_WhenGetCarsIsRequested_OnlyCallsGetAllCarsOnce()
     {
-        _fakedllService.Setup(service => service.GetAllCars()).ReturnsAsync(Array.Empty<Car>());
+        _fakedllService.Setup(service => service.GetAllCars()).ReturnsAsync(Array.Empty<CarModel>());
         var socket = new ScriptedSocket("""{"operation":"GetCars"}""");
 
 
@@ -180,7 +181,7 @@ public sealed class WebSocketWorkerTests
     [Fact]
     public async Task HandleAsync_WhenGetUsersIsRequested_OnlyCallsGetAllUsersOnce()
     {
-        _fakedllService.Setup(service => service.GetAllUsers()).ReturnsAsync(Array.Empty<User>());
+        _fakedllService.Setup(service => service.GetAllUsers()).ReturnsAsync(Array.Empty<UserModel>());
         var socket = new ScriptedSocket("""{"operation":"GetUsers"}""");
 
 
@@ -199,7 +200,8 @@ public sealed class WebSocketWorkerTests
         const string password = " pass word ";
         var userId = 0;
         var email = string.Empty;
-        _fakedllService.Setup(service => service.Login(username, password, out userId, out email))
+        var role = string.Empty;
+        _fakedllService.Setup(service => service.Login(username, password, out userId, out email, out role))
             .Returns(false);
         var socket = new ScriptedSocket("""{"operation":"Login","username":" alice ","password":" pass word "}""");
 
@@ -207,7 +209,7 @@ public sealed class WebSocketWorkerTests
         await CreateService().HandleAsync(CreateContext(socket));
 
 
-        _fakedllService.Verify(service => service.Login(username, password, out userId, out email), Times.Once);
+        _fakedllService.Verify(service => service.Login(username, password, out userId, out email, out role), Times.Once);
         _fakedllService.VerifyNoOtherCalls();
     }
 

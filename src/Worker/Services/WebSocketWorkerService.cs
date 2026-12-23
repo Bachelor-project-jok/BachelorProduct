@@ -86,13 +86,15 @@ public sealed class WebSocketWorkerService(IFakedllService fakedllService, ILogg
                     request.Username,
                     request.Password,
                     out var userId,
-                    out var email);
+                    out var email,
+                    out var role);
                 return new WorkerWebSocketResponse
                 {
                     Success = true,
                     Authenticated = authenticated,
                     UserId = userId,
-                    Email = email
+                    Email = email,
+                    Role = role
                 };
             }
             case "BenchmarkEcho" when BenchmarkEchoData.Enabled(configuration):

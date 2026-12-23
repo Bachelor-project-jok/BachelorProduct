@@ -8,6 +8,8 @@ on:
     paths:
       - src/Benchmarks/**
       - Tests/Tests.Benchmarks/**
+      - .github/workflows/benchmark-tests.yml
+
   workflow_dispatch:
 
 

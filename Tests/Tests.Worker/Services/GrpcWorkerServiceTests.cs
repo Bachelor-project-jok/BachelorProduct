@@ -1,10 +1,9 @@
+using BachelorProduct.Contracts.Models;
 using BachelorProduct.Contracts.V1;
 using BachelorProduct.Worker.Services;
 using Grpc.Core;
 using Microsoft.Extensions.Configuration;
 using Moq;
-using Car = BachelorProduct.Contracts.Models.Car;
-using User = BachelorProduct.Contracts.Models.User;
 
 
 namespace Tests.Worker.Services;
@@ -33,7 +32,7 @@ public sealed class GrpcWorkerServiceTests
     public async Task GetCars_ReturnsAllCarsWithEveryFieldMapped(int count)
     {
         var expectedCars = Enumerable.Range(1, count)
-            .Select(id => new Car
+            .Select(id => new CarModel
             {
                 Id = id,
                 Manufacturer = $"Manufacturer {id}",
@@ -67,7 +66,7 @@ public sealed class GrpcWorkerServiceTests
     public async Task GetUsers_ReturnsAllUsersWithEveryReplyFieldMapped(int count)
     {
         var expectedUsers = Enumerable.Range(1, count)
-            .Select(id => new User
+            .Select(id => new UserModel
             {
                 Id = id,
                 Username = $"user{id}",
@@ -96,9 +95,9 @@ public sealed class GrpcWorkerServiceTests
         var sut = CreateService(benchmarkingEnabled: true);
         var expectedCars = new[]
         {
-            new Car { Id = 101, Manufacturer = "Benchmark Motors", Name = "Compact", Price = 24500, Year = 2025 },
-            new Car { Id = 102, Manufacturer = "Benchmark Motors", Name = "Touring", Price = 38750, Year = 2026 },
-            new Car { Id = 103, Manufacturer = "Northstar", Name = "Electric", Price = 51200, Year = 2025 }
+            new CarModel { Id = 101, Manufacturer = "Benchmark Motors", Name = "Compact", Price = 24500, Year = 2025 },
+            new CarModel { Id = 102, Manufacturer = "Benchmark Motors", Name = "Touring", Price = 38750, Year = 2026 },
+            new CarModel { Id = 103, Manufacturer = "Northstar", Name = "Electric", Price = 51200, Year = 2025 }
         };
 
 
@@ -155,8 +154,9 @@ public sealed class GrpcWorkerServiceTests
             : new ArgumentException("Internal validation details.", parameterName);
         var userId = 0;
         var email = string.Empty;
+        var role = string.Empty;
         _mockDllService.Setup(service => service.Login(
-                request.Username, request.Password, out userId, out email))
+                request.Username, request.Password, out userId, out email, out role))
             .Throws(validationException);
 
 
@@ -180,8 +180,9 @@ public sealed class GrpcWorkerServiceTests
             : new ArgumentException("Unrelated failure.", "other");
         var userId = 0;
         var email = string.Empty;
+        var role = string.Empty;
         _mockDllService.Setup(service => service.Login(
-                request.Username, request.Password, out userId, out email))
+                request.Username, request.Password, out userId, out email, out role))
             .Throws(dependencyException);
 
 
@@ -201,8 +202,9 @@ public sealed class GrpcWorkerServiceTests
         var request = new LoginRequest { Username = "alice", Password = "password" };
         var userId = authenticated ? 42 : 0;
         var email = authenticated ? "alice@example.com" : string.Empty;
+        var role = authenticated ? "admin" : string.Empty;
         _mockDllService.Setup(service => service.Login(
-                request.Username, request.Password, out userId, out email))
+                request.Username, request.Password, out userId, out email, out role))
             .Returns(authenticated);
 
 
@@ -212,6 +214,7 @@ public sealed class GrpcWorkerServiceTests
         Assert.Equal(authenticated, reply.Authenticated);
         Assert.Equal(userId, reply.UserId);
         Assert.Equal(email, reply.Email);
+        Assert.Equal(role, reply.Role);
     }
 
 
@@ -222,7 +225,7 @@ public sealed class GrpcWorkerServiceTests
     public async Task GetCars_EachInvocationCallsOnlyGetAllCars(int invocationCount)
     {
         _mockDllService.Setup(service => service.GetAllCars())
-            .ReturnsAsync(Array.Empty<Car>());
+            .ReturnsAsync(Array.Empty<CarModel>());
 
 
         for (var index = 0; index < invocationCount; index++)
@@ -259,7 +262,7 @@ public sealed class GrpcWorkerServiceTests
     public async Task GetUsers_EachInvocationCallsOnlyGetAllUsers(int invocationCount)
     {
         _mockDllService.Setup(service => service.GetAllUsers())
-            .ReturnsAsync(Array.Empty<User>());
+            .ReturnsAsync(Array.Empty<UserModel>());
 
 
         for (var index = 0; index < invocationCount; index++)
@@ -312,8 +315,9 @@ public sealed class GrpcWorkerServiceTests
         var request = new LoginRequest { Username = " alice ", Password = " password " };
         var userId = authenticated ? 42 : 0;
         var email = authenticated ? "alice@example.com" : string.Empty;
+        var role = authenticated ? "admin" : string.Empty;
         _mockDllService.Setup(service => service.Login(
-                request.Username, request.Password, out userId, out email))
+                request.Username, request.Password, out userId, out email, out role))
             .Returns(authenticated);
 
 
@@ -324,7 +328,7 @@ public sealed class GrpcWorkerServiceTests
 
 
         _mockDllService.Verify(service => service.Login(
-            request.Username, request.Password, out userId, out email), Times.Exactly(invocationCount));
+            request.Username, request.Password, out userId, out email, out role), Times.Exactly(invocationCount));
         _mockDllService.VerifyNoOtherCalls();
     }
 
@@ -338,8 +342,9 @@ public sealed class GrpcWorkerServiceTests
         var request = new LoginRequest { Username = "alice", Password = "password" };
         var userId = 0;
         var email = string.Empty;
+        var role = string.Empty;
         _mockDllService.Setup(service => service.Login(
-                request.Username, request.Password, out userId, out email))
+                request.Username, request.Password, out userId, out email, out role))
             .Throws(new ArgumentException("Invalid input.", parameterName));
 
 
@@ -349,7 +354,7 @@ public sealed class GrpcWorkerServiceTests
 
         Assert.Equal(StatusCode.InvalidArgument, exception.StatusCode);
         _mockDllService.Verify(service => service.Login(
-            request.Username, request.Password, out userId, out email), Times.Once);
+            request.Username, request.Password, out userId, out email, out role), Times.Once);
         _mockDllService.VerifyNoOtherCalls();
     }
 
@@ -364,8 +369,9 @@ public sealed class GrpcWorkerServiceTests
         var dependencyException = new ArgumentException("Unrelated failure.", parameterName);
         var userId = 0;
         var email = string.Empty;
+        var role = string.Empty;
         _mockDllService.Setup(service => service.Login(
-                request.Username, request.Password, out userId, out email))
+                request.Username, request.Password, out userId, out email, out role))
             .Throws(dependencyException);
 
 
@@ -375,7 +381,7 @@ public sealed class GrpcWorkerServiceTests
 
         Assert.Same(dependencyException, exception);
         _mockDllService.Verify(service => service.Login(
-            request.Username, request.Password, out userId, out email), Times.Once);
+            request.Username, request.Password, out userId, out email, out role), Times.Once);
         _mockDllService.VerifyNoOtherCalls();
     }
 
@@ -387,8 +393,9 @@ public sealed class GrpcWorkerServiceTests
         var dependencyException = new DllNotFoundException("fakedll.dll");
         var userId = 0;
         var email = string.Empty;
+        var role = string.Empty;
         _mockDllService.Setup(service => service.Login(
-                request.Username, request.Password, out userId, out email))
+                request.Username, request.Password, out userId, out email, out role))
             .Throws(dependencyException);
 
 
@@ -398,7 +405,7 @@ public sealed class GrpcWorkerServiceTests
 
         Assert.Same(dependencyException, exception);
         _mockDllService.Verify(service => service.Login(
-            request.Username, request.Password, out userId, out email), Times.Once);
+            request.Username, request.Password, out userId, out email, out role), Times.Once);
         _mockDllService.VerifyNoOtherCalls();
     }
 
@@ -442,3 +449,4 @@ public sealed class GrpcWorkerServiceTests
         return new GrpcWorkerService(_mockDllService.Object, configuration);
     }
 }
+

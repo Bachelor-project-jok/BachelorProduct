@@ -9,16 +9,17 @@ namespace Tests.Worker.IntegrationTests
     public sealed class GrpcTests(WorkerFixture worker)
     {
         [Theory]
-        [InlineData("user1", "password1")]
-        [InlineData("user2", "password2")]
-        [InlineData("user3", "password3")]
-        public async Task LoginAsAllUsers(string username, string password)
+        [InlineData("user1", "password1", "admin")]
+        [InlineData("user2", "password2", "user")]
+        [InlineData("user3", "password3", "user")]
+        public async Task LoginAsAllUsers(string username, string password, string role)
         {
             using var channel = CreateWorkerChannel();
-            var client = new WorkerRpc.WorkerClient(channel);   
+            var client = new WorkerRpc.WorkerClient(channel);
             var reply = await client.LoginAsync(new LoginRequest { Username = username, Password = password }, deadline: DateTime.UtcNow.AddSeconds(10));
             Assert.Equal(reply.Email, username + "@example.com");
             Assert.True(reply.Authenticated);
+            Assert.Equal(role, reply.Role);
         }
         [Theory]
         [InlineData("wronguser", "wrongpassword")]
@@ -32,6 +33,7 @@ namespace Tests.Worker.IntegrationTests
             Assert.False(reply.Authenticated);
             Assert.Equal(0, reply.UserId);
             Assert.Equal(string.Empty, reply.Email);
+            Assert.Equal(string.Empty, reply.Role);
         }
 
         [Theory]
@@ -42,7 +44,7 @@ namespace Tests.Worker.IntegrationTests
         {
             using var channel = CreateWorkerChannel();
             var client = new WorkerRpc.WorkerClient(channel);
-            var exception = await Assert.ThrowsAsync<RpcException>(() => 
+            var exception = await Assert.ThrowsAsync<RpcException>(() =>
             client.LoginAsync(
             new LoginRequest { Username = username, Password = password },
             deadline: DateTime.UtcNow.AddSeconds(10)).ResponseAsync);

@@ -1,6 +1,6 @@
 using BachelorProduct.Api.Data;
 using BachelorProduct.Contracts.V1;
-using UserModel = BachelorProduct.Contracts.Models.User;
+using BachelorProduct.Contracts.Models;
 
 namespace BachelorProduct.Api.Repositories;
 

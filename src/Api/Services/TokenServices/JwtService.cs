@@ -8,8 +8,6 @@ namespace BachelorProduct.Api.Services.TokenServices
     public sealed class JwtOptions
     {
         public const string SectionName = "Jwt";
-
-
         public required string Key { get; init; }
         public required string Issuer { get; init; }
         public required string Audience { get; init; }
@@ -21,7 +19,7 @@ namespace BachelorProduct.Api.Services.TokenServices
         private readonly JwtOptions _options = options.Value;
 
 
-        public string GenerateJwtToken(int userId, string username)
+        public string GenerateJwtToken(int userId, string username, string role)
         {
             if (userId <= 0)
             {
@@ -32,13 +30,17 @@ namespace BachelorProduct.Api.Services.TokenServices
             }
 
             ArgumentException.ThrowIfNullOrWhiteSpace(username);
-
+            ArgumentException.ThrowIfNullOrWhiteSpace(role);
             var claims = new[]
             {
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
                 new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()),
-                new Claim(ClaimTypes.Name, username)
+                new Claim(ClaimTypes.Name, username),
+                new Claim("role", role)
             };
+
+
+
             var key = new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(_options.Key));
             var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
             var token = new JwtSecurityToken(

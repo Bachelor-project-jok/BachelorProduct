@@ -56,7 +56,8 @@ public sealed class NamedPipeWorkerClient(IConfiguration configuration) : IWorke
         {
             Authenticated = response.Authenticated,
             UserId = response.UserId,
-            Email = response.Email
+            Email = response.Email,
+            Role = response.Role
         };
     }
 

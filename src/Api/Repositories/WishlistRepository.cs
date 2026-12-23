@@ -13,7 +13,7 @@ public class WishlistRepository
         _db = db;
     }
 
-    public async Task<List<Car>> GetCarsFromWishlistAsync(int userId, CancellationToken cancellationToken)
+    public async Task<List<CarModel>> GetCarsFromWishlistAsync(int userId, CancellationToken cancellationToken)
     {
         return await _db.Wishlists
             .AsNoTracking()

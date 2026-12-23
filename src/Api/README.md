@@ -16,7 +16,15 @@ The API does not start if the value is misspelled.
 
 
 ## JWT configuration
-No endpoint check for valid token. on GetCars() endpoint in authorization controller it is commented out.
+Creating, updating and deleting cars in `CarsController` requires the admin role. These endpoints use
+`[Authorize(Roles = "Admin")]`, which checks that the JWT contains the claim `role: Admin`.
+
+- The admin is the user whose ID matches `Admin:UserId` in `appsettings.json`.
+- When that user logs in, `JwtService` adds `role: Admin` to the token.
+- A logged-in user without the role gets 403 Forbidden. A request without a valid token gets 401 Unauthorized.
+
+All logged-in users can view cars.
+
 example on how to make it need a valid token:
 ```csharp
 [HttpGet("cars")]
@@ -39,7 +47,8 @@ public async Task<IActionResult> GetCars(CancellationToken cancellationToken)
 ```
 
 The API creates a JWT after a successful login. The JWT contains the user's
-ID and username and is signed with the configured `Jwt:Key`.
+ID and username, plus `role: Admin` if the user is the admin. It is signed with
+the configured `Jwt:Key`.
 
 
 The key must not be stored in `appsettings.json` or committed to source
@@ -127,17 +136,17 @@ and fails explicitly if the signing key is missing or too short.
 allows any header and method to localhost:3000
 
 ## IHtmlSanitizer
-nugte pakage that sanitizes input
-should be used in CarsControler:
-```csharp
-private readonly IHtmlSanitizer _sanitizer;
-```
-intialize in constructor
-create car endpoint function should use it on Name and Manufacturer like so:
-```csharp
+NuGet package that removes dangerous HTML, such as `<script>`, from input.
 
-Name = _sanitizer.Sanitize(car.Name)
-Manufacturer = _sanitizer.Sanitize(car.Manufacturer)
+It is used in `CarService`. `CleanCar` cleans the manufacturer and name when a car is created or updated:
+```csharp
+private void CleanCar(Car car)
+{
+    car.Manufacturer = _sanitizer.Sanitize(car.Manufacturer);
+    car.Name = _sanitizer.Sanitize(car.Name);
+}
 ```
+`CleanCar` runs before `CheckCar`, so a name that is empty after cleaning is rejected with 400 Bad Request.
+
 ## Caching
 Only some get endpoints allows cashing, duration is in seconds so 30 minutes and locations specifies who is allowed to change, in this case it is the client

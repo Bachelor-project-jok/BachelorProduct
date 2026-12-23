@@ -19,12 +19,13 @@ namespace
         const char* username;
         const char* password;
         const char* email;
+        const char* role;
     };
 
     User users[] = {
-        {13548472, "user1", "password1", "user1@example.com"},
-        {27253840, "user2", "password2", "user2@example.com"},
-        {39362830, "user3", "password3", "user3@example.com"}
+        {13548472, "user1", "password1", "user1@example.com", "admin"},
+        {27253840, "user2", "password2", "user2@example.com", "user"},
+        {39362830, "user3", "password3", "user3@example.com", "user"}
     };
 }
 
@@ -32,7 +33,8 @@ extern "C" BOOL APIENTRY Login(
     const char* username,
     const char* password,
     int* userId,
-    const char** email)
+    const char** email,
+    const char** role)
 {
     // Reset output parameters.
     if (userId != nullptr)
@@ -43,11 +45,16 @@ extern "C" BOOL APIENTRY Login(
     {
         *email = nullptr;
     }
+    if (role != nullptr)
+    {
+        *role = nullptr;
+    }
 
     if (username == nullptr ||
         password == nullptr ||
         userId == nullptr ||
-        email == nullptr)
+        email == nullptr ||
+        role == nullptr)
     {
         SetLastError(ERROR_INVALID_PARAMETER);
         return FALSE;
@@ -61,11 +68,12 @@ extern "C" BOOL APIENTRY Login(
         {
             *userId = users[i].userId;
             *email = users[i].email;
+            *role = users[i].role;
             return TRUE;
         }
     }
 
-    // If redentials are invalid we return userId = 0.
+    // If credentials are invalid we return userId = 0.
     *userId = 0;
     return FALSE;
 }
@@ -82,9 +90,10 @@ extern "C" int APIENTRY GetDataCount()
 
 extern "C" const DbUser* APIENTRY GetUsers()
 {
+    // Create a static array of DbUser to hold the public user data.
     static DbUser publicUsers[sizeof(users) / sizeof(User)];
 
-
+    // Insert data into array while ensuring null-termination of strings.
     for (int i = 0; i < sizeof(users) / sizeof(User); i++)
     {
         publicUsers[i].userId = users[i].userId;

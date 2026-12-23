@@ -4,7 +4,7 @@ namespace BachelorProduct.Worker.Services;
 
 internal static class BenchmarkEchoData
 {
-    public static IReadOnlyList<Car> Cars { get; } =
+    public static IReadOnlyList<CarModel> Cars { get; } =
     [
         new() { Id = 101, Manufacturer = "Benchmark Motors", Name = "Compact", Price = 24500, Year = 2025 },
         new() { Id = 102, Manufacturer = "Benchmark Motors", Name = "Touring", Price = 38750, Year = 2026 },
