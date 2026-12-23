@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { logout } from './api'
-import { getToken, isAdmin } from './auth'
+import { getToken } from './auth'
+import CarsPage from './pages/CarsPage'
 import LoginPage from './pages/LoginPage'
 
 function App() {
@@ -21,9 +22,7 @@ function App() {
         <strong>Bachelor Product</strong>
         <button onClick={handleLogout}>Log out</button>
       </header>
-      <main>
-        <p>You are logged in as {isAdmin() ? 'admin' : 'user'}.</p>
-      </main>
+      <CarsPage />
     </>
   )
 }

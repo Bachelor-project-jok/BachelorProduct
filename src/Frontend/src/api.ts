@@ -1,4 +1,5 @@
 import { clearToken, getToken, getTokenId, saveToken } from './auth'
+import type { CarPage } from './types'
 
 const API_URL = import.meta.env.VITE_API_URL
 
@@ -62,4 +63,9 @@ export async function logout() {
     console.warn('The API could not cancel the token. It stays valid until it expires.')
   }
   clearToken()
+}
+
+export async function getCars(path: string): Promise<CarPage> {
+  const response = await request(path)
+  return response.json()
 }
