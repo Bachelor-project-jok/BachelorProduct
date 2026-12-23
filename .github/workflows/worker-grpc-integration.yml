@@ -1,0 +1,51 @@
+name: gRPC integration tests
+
+
+on:
+  push:
+    branches:
+      - '**'
+    paths:
+      - 'src/Worker/Services/GrpcWorkerService.cs'
+      - src/Worker/Services/FakedllService.cs
+      - src/Worker/Natives/Fakedll.cs
+      - src/Contracts/Protos/worker.proto
+      - Tests/Tests.Worker/IntegrationTests/GrpcTests.cs
+      - .github/workflows/worker-grpc-integration-tests.yml
+  workflow_dispatch:
+
+
+
+permissions:
+  contents: read
+
+
+jobs:
+  grpc-integration-tests:
+    runs-on: windows-latest
+
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+
+      - name: Set up x86 .NET
+        shell: pwsh
+        run: |
+          $dotnetRoot = Join-Path $env:RUNNER_TEMP 'dotnet-x86'
+          $installer = Join-Path $env:RUNNER_TEMP 'dotnet-install.ps1'
+          Invoke-WebRequest `
+            -Uri 'https://dot.net/v1/dotnet-install.ps1' `
+            -OutFile $installer
+          & $installer `
+            -Channel 10.0 `
+            -Architecture x86 `
+            -InstallDir $dotnetRoot `
+            -Quality ga
+          $dotnetRoot | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8
+          "DOTNET_ROOT_X86=$dotnetRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+
+      - name: Run gRPC integration tests
+        run: dotnet test Tests\Tests.Worker\Tests.Worker.csproj --configuration Debug --filter FullyQualifiedName~Tests.Worker.IntegrationTests.GrpcTests --verbosity normal
