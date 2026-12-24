@@ -1,42 +1,92 @@
 name: API tests
 
-
 on:
   push:
     branches:
       - '**'
     paths:
-      - src/Api/**
-      - Tests/Tests.Api/**
-      - .github/workflows/api-tests.yml
+      - 'src/Api/**'
+      - 'src/Worker/**'
+      - 'src/Contracts/**'
+      - 'Natives/build32/**'
+      - 'Tests/Tests.Api/**'
+      - 'dotnet-tools.json'
+      - '.github/workflows/api-tests.yml'
 
   workflow_dispatch:
 
-
 permissions:
   contents: read
-
 
 jobs:
   api-tests:
     runs-on: windows-latest
 
-
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
 
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
+      - name: Build worker
+        run: dotnet build src\Worker\BachelorProduct.Worker.csproj --configuration Debug
 
-      - name: Run API tests
-        run: dotnet test Tests\Tests.Api\Tests.Api.csproj --configuration Debug --verbosity normal
+
+      - name: Build API tests
+        run: dotnet build Tests\Tests.Api\Tests.Api.csproj --configuration Debug
+
+      - name: Start API and run tests
+        shell: pwsh
         env:
           Jwt__Key: ${{ secrets.JWT_KEY }}
+          ASPNETCORE_ENVIRONMENT: Development
+        run: |
+          $stdoutPath = Join-Path $env:RUNNER_TEMP "api-startup.log"
+          $stderrPath = Join-Path $env:RUNNER_TEMP "api-startup-error.log"
+          $api = Start-Process -FilePath "dotnet" `
+            -ArgumentList @("bin\Debug\net10.0\BachelorProduct.Api.dll", "--urls", "http://localhost:5074") `
+            -WorkingDirectory "src\Api" `
+            -PassThru `
+            -RedirectStandardOutput $stdoutPath `
+            -RedirectStandardError $stderrPath
 
 
+          try {
+            # Wait for the API health endpoint (up to 60 seconds)
+            $ready = $false
+            for ($i = 0; $i -lt 30; $i++) {
+              if ($api.HasExited) {
+                break
+              }
+              try {
+                $response = Invoke-WebRequest -Uri "http://localhost:5074/health" -TimeoutSec 2 -ErrorAction Stop
+                if ($response.StatusCode -eq 200) {
+                  $ready = $true
+                  break
+                }
+              } catch {
+                Start-Sleep -Seconds 2
+              }
+            }
 
+
+            if (-not $ready) {
+              if (Test-Path $stdoutPath) { Get-Content $stdoutPath -Tail 40 }
+              if (Test-Path $stderrPath) { Get-Content $stderrPath -Tail 40 }
+              throw "API failed to start on http://localhost:5074 within 60 seconds."
+            }
+
+
+            dotnet test Tests\Tests.Api\Tests.Api.csproj --configuration Debug --no-build --no-restore --verbosity normal
+            if ($LASTEXITCODE -ne 0) {
+              throw "API tests failed with exit code $LASTEXITCODE."
+            }
+          }
+          finally {
+            if ($api -and -not $api.HasExited) {
+              Stop-Process -Id $api.Id -Force -ErrorAction SilentlyContinue
+            }
+          }
