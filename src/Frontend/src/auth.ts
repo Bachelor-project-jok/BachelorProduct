@@ -28,7 +28,7 @@ function readToken(): TokenContent | null {
 }
 
 export function isAdmin() {
-  return readToken()?.role === 'Admin'
+  return readToken()?.role === 'admin'
 }
 
 export function getTokenId() {
