@@ -1,5 +1,5 @@
 using BachelorProduct.Api.Services;
-using BachelorProduct.Contracts.Models;
+using BachelorProduct.Contracts.Dtos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -17,33 +17,36 @@ public class CarsController : ControllerBase
         _carService = carService;
     }
 
-    // Returns all cars from the SQLite database.
+    // Returns one page of cars from the SQLite database.
     // WorkerHost copies them there from the DLL when the API starts.
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    [ProducesResponseType(typeof(List<CarModel>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAllCars(CancellationToken cancellationToken)
+    [ProducesResponseType(typeof(PagedResponse<CarResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetCarsPage([FromQuery] PaginationQuery pagination, CancellationToken cancellationToken)
     {
-        var cars = await _carService.GetAllCarsAsync(cancellationToken);
-        return Ok(cars);
+        var isAdmin = User.IsInRole("admin");
+        var carsPage = await _carService.GetCarsPageAsync(pagination, Request.Path, isAdmin, cancellationToken);
+        return Ok(carsPage);
     }
 
     [HttpGet("{id:int}")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    [ProducesResponseType(typeof(CarModel), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(CarResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetCarById(int id, CancellationToken cancellationToken)
     {
-        var car = await _carService.GetCarByIdAsync(id, cancellationToken);
+        var isAdmin = User.IsInRole("admin");
+        var car = await _carService.GetCarByIdAsync(id, isAdmin, cancellationToken);
         return car is null ? NotFound() : Ok(car);
     }
 
     [HttpPost]
     [Authorize(Roles = "admin")]
-    [ProducesResponseType(typeof(CarModel), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(CarResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> CreateCar([FromBody] CarModel car, CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateCar([FromBody] CarRequest car, CancellationToken cancellationToken)
     {
         try
         {
@@ -62,7 +65,7 @@ public class CarsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdateCar(int id, [FromBody] CarModel car, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateCar(int id, [FromBody] CarRequest car, CancellationToken cancellationToken)
     {
         try
         {

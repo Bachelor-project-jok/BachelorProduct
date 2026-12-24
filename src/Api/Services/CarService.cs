@@ -1,4 +1,6 @@
 using BachelorProduct.Api.Repositories;
+using BachelorProduct.Api.Services.Helpers;
+using BachelorProduct.Contracts.Dtos;
 using BachelorProduct.Contracts.Models;
 using Ganss.Xss;
 
@@ -15,25 +17,41 @@ public class CarService
         _sanitizer = sanitizer;
     }
 
-    public async Task<List<CarModel>> GetAllCarsAsync(CancellationToken cancellationToken)
+    public async Task<PagedResponse<CarResponse>> GetCarsPageAsync(PaginationQuery pagination, string path, bool isAdmin, CancellationToken cancellationToken)
     {
-        return await _carRepository.GetAllCarsAsync(cancellationToken);
+        var cars = await _carRepository.GetCarsPageAsync(pagination.Page, pagination.PageSize, cancellationToken);
+        var totalCount = await _carRepository.CountCarsAsync(cancellationToken);
+
+        var response = new PagedResponse<CarResponse>
+        {
+            Results = cars.Select(car => CarLinks.ToResponse(car, isAdmin)).ToList(),
+            Page = pagination.Page,
+            PageSize = pagination.PageSize,
+            TotalCount = totalCount
+        };
+        response.Links = PaginationLinks.Create(path, response.Page, response.PageSize, response.TotalPages);
+
+        return response;
     }
 
-    public async Task<CarModel?> GetCarByIdAsync(int id, CancellationToken cancellationToken)
+    public async Task<CarResponse?> GetCarByIdAsync(int id, bool isAdmin, CancellationToken cancellationToken)
     {
-        return await _carRepository.GetCarByIdAsync(id, cancellationToken);
+        var car = await _carRepository.GetCarByIdAsync(id, cancellationToken);
+        return car is null ? null : CarLinks.ToResponse(car, isAdmin);
     }
 
-    public async Task<CarModel> CreateCarAsync(CarModel car, CancellationToken cancellationToken)
+    public async Task<CarResponse> CreateCarAsync(CarRequest request, CancellationToken cancellationToken)
     {
+        var car = ToModel(request);
         CleanCar(car);
         CheckCar(car);
-        return await _carRepository.CreateCarAsync(car, cancellationToken);
+        var newCar = await _carRepository.CreateCarAsync(car, cancellationToken);
+        return CarLinks.ToResponse(newCar, isAdmin: true);
     }
 
-    public async Task<bool> UpdateCarAsync(int id, CarModel car, CancellationToken cancellationToken)
+    public async Task<bool> UpdateCarAsync(int id, CarRequest request, CancellationToken cancellationToken)
     {
+        var car = ToModel(request);
         CleanCar(car);
         CheckCar(car);
         return await _carRepository.UpdateCarAsync(id, car, cancellationToken);
@@ -42,6 +60,17 @@ public class CarService
     public async Task<bool> DeleteCarAsync(int id, CancellationToken cancellationToken)
     {
         return await _carRepository.DeleteCarAsync(id, cancellationToken);
+    }
+
+    private static CarModel ToModel(CarRequest request)
+    {
+        return new CarModel
+        {
+            Manufacturer = request.Manufacturer,
+            Name = request.Name,
+            Price = request.Price,
+            Year = request.Year
+        };
     }
 
     private void CleanCar(CarModel car)
