@@ -38,24 +38,24 @@ jobs:
           ASPNETCORE_ENVIRONMENT: Development
         run: |
           $process = Start-Process -FilePath "dotnet" `
-            -ArgumentList "run --project src\Api\Api.csproj --no-launch-profile --urls http://localhost:5074" `
+            -ArgumentList "run --project src\Api\BachelorProduct.Api.csproj --no-launch-profile --urls http://localhost:5074" `
             -PassThru `
             -NoNewWindow
           "API_PID=(process.Id)" | Out-File -FilePath $env:GITHUB_ENV -Append
 
-          # Wait for the API to start listening (up to 60 seconds)
+
+
+
+          # Wait for the API health endpoint (up to 60 seconds)
           $ready = $false
           for ($i = 0; $i -lt 30; $i++) {
             try {
-              Invoke-WebRequest -Uri "http://localhost:5074/api/v1/cars" -TimeoutSec 2 -ErrorAction Stop | Out-Null
-              $ready = $true
-              break
-            } catch {
-              # A 401/403/404 still means Kestrel is up and responding
-              if ($_.Exception.Response) {
+              $response = Invoke-WebRequest -Uri "http://localhost:5074/health" -TimeoutSec 2 -ErrorAction Stop
+              if ($response.StatusCode -eq 200) {
                 $ready = $true
                 break
               }
+            } catch {
               Start-Sleep -Seconds 2
             }
           }
