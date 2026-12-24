@@ -5,9 +5,14 @@ on:
     branches:
       - '**'
     paths:
-      - src/Api/**
-      - Tests/Tests.Api/**
-      - .github/workflows/api-tests.yml
+      - 'src/Api/**'
+      - 'src/Worker/**'
+      - 'src/Contracts/**'
+      - 'Natives/build32/**'
+      - 'Tests/Tests.Api/**'
+      - 'dotnet-tools.json'
+      - '.github/workflows/api-tests.yml'
+
   workflow_dispatch:
 
 permissions:
@@ -26,9 +31,6 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Trust HTTPS dev certificate
-        run: dotnet dev-certs https --trust
-
       - name: Start API
         shell: pwsh
         env:
@@ -36,7 +38,7 @@ jobs:
           ASPNETCORE_ENVIRONMENT: Development
         run: |
           $process = Start-Process -FilePath "dotnet" `
-            -ArgumentList "run --project src\Api\Api.csproj --no-launch-profile --urls https://localhost:7124" `
+            -ArgumentList "run --project src\Api\Api.csproj --no-launch-profile --urls http://localhost:5074" `
             -PassThru `
             -NoNewWindow
           "API_PID=(process.Id)" | Out-File -FilePath $env:GITHUB_ENV -Append
@@ -45,7 +47,7 @@ jobs:
           $ready = $false
           for ($i = 0; $i -lt 30; $i++) {
             try {
-              Invoke-WebRequest -Uri "https://localhost:7124/api/v1/cars" -SkipCertificateCheck -TimeoutSec 2 -ErrorAction Stop | Out-Null
+              Invoke-WebRequest -Uri "http://localhost:5074/api/v1/cars" -TimeoutSec 2 -ErrorAction Stop | Out-Null
               $ready = $true
               break
             } catch {
@@ -59,7 +61,7 @@ jobs:
           }
 
           if (-not $ready) {
-            throw "API failed to start on https://localhost:7124 within 60 seconds."
+            throw "API failed to start on http://localhost:5074 within 60 seconds."
           }
 
       - name: Run API tests
@@ -74,4 +76,3 @@ jobs:
           if ($env:API_PID) {
             Stop-Process -Id $env:API_PID -Force -ErrorAction SilentlyContinue
           }
-
