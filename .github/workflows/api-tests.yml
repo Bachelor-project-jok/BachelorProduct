@@ -31,6 +31,9 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Build worker
+        run: dotnet build src\Worker\BachelorProduct.Worker.csproj --configuration Debug
+
       - name: Start API
         shell: pwsh
         env:
