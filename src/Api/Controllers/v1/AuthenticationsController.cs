@@ -10,13 +10,13 @@ namespace BachelorProduct.Api.Controllers.v1;
 
 [ApiController]
 [Route("api/v1/[controller]")]
-public class AuthencationsController : ControllerBase
+public class AuthenticationsController : ControllerBase
 {
     private readonly IWorkerClient _workerClient;
     private readonly JwtService _jwtService;
     private readonly ITokenBlacklist _tokenBlacklist;
 
-    public AuthencationsController(
+    public AuthenticationsController(
         IWorkerClient workerGrpcClient,
         JwtService jwtService,
         ITokenBlacklist tokenBlacklist)
