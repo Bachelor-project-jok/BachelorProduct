@@ -1,6 +1,5 @@
 name: API tests
 
-
 on:
   push:
     branches:
@@ -9,34 +8,70 @@ on:
       - src/Api/**
       - Tests/Tests.Api/**
       - .github/workflows/api-tests.yml
-
   workflow_dispatch:
-
 
 permissions:
   contents: read
-
 
 jobs:
   api-tests:
     runs-on: windows-latest
 
-
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
 
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
+      - name: Trust HTTPS dev certificate
+        run: dotnet dev-certs https --trust
+
+      - name: Start API
+        shell: pwsh
+        env:
+          Jwt__Key: ${{ secrets.JWT_KEY }}
+          ASPNETCORE_ENVIRONMENT: Development
+        run: |
+          $process = Start-Process -FilePath "dotnet" `
+            -ArgumentList "run --project src\Api\Api.csproj --no-launch-profile --urls https://localhost:7124" `
+            -PassThru `
+            -NoNewWindow
+          "API_PID=(process.Id)" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+          # Wait for the API to start listening (up to 60 seconds)
+          $ready = $false
+          for ($i = 0; $i -lt 30; $i++) {
+            try {
+              Invoke-WebRequest -Uri "https://localhost:7124/api/v1/cars" -SkipCertificateCheck -TimeoutSec 2 -ErrorAction Stop | Out-Null
+              $ready = $true
+              break
+            } catch {
+              # A 401/403/404 still means Kestrel is up and responding
+              if ($_.Exception.Response) {
+                $ready = $true
+                break
+              }
+              Start-Sleep -Seconds 2
+            }
+          }
+
+          if (-not $ready) {
+            throw "API failed to start on https://localhost:7124 within 60 seconds."
+          }
 
       - name: Run API tests
         run: dotnet test Tests\Tests.Api\Tests.Api.csproj --configuration Debug --verbosity normal
         env:
           Jwt__Key: ${{ secrets.JWT_KEY }}
 
-
+      - name: Stop API
+        if: always()
+        shell: pwsh
+        run: |
+          if ($env:API_PID) {
+            Stop-Process -Id $env:API_PID -Force -ErrorAction SilentlyContinue
+          }
 
