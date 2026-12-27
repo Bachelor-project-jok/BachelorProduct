@@ -161,6 +161,17 @@ if (app.Environment.IsDevelopment())
     });
 }
 
+//Add headers to response for XSS prevention
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.Append(
+        "Content-Security-Policy",
+        "default-src 'none'; frame-ancestors 'none'; base-uri 'none';"
+    );
+    await next();
+
+});
+
 app.UseHttpsRedirection();
 app.UseCors("Frontend");
 app.UseAuthentication();

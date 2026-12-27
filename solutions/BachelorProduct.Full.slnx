@@ -5,6 +5,7 @@
   <Project Path="../src/Benchmarks/BachelorProduct.Benchmarks.csproj" />
   <Project Path="../Tests/Tests.Api/Tests.Api.csproj" />
   <Project Path="../Tests/Tests.Benchmarks/Tests.Benchmarks.csproj" />
+  <Project Path="../Tests/Tests.Contracts/Tests.Contracts.csproj" />
   <Project Path="../Tests/Tests.E2e/Tests.E2e.csproj" />
   <Project Path="../Tests/Tests.Worker/Tests.Worker.csproj" />
 </Solution>

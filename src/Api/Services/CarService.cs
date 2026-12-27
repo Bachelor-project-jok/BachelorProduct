@@ -44,7 +44,7 @@ public class CarService
     {
         var car = ToModel(request);
         CleanCar(car);
-        CheckCar(car);
+        car.CheckCar();
         var newCar = await _carRepository.CreateCarAsync(car, cancellationToken);
         return CarLinks.ToResponse(newCar, isAdmin: true);
     }
@@ -53,7 +53,7 @@ public class CarService
     {
         var car = ToModel(request);
         CleanCar(car);
-        CheckCar(car);
+        car.CheckCar();
         return await _carRepository.UpdateCarAsync(id, car, cancellationToken);
     }
 
@@ -79,46 +79,4 @@ public class CarService
         car.Name = _sanitizer.Sanitize(car.Name);
     }
 
-    private static void CheckCar(CarModel car)
-    {
-        if (string.IsNullOrWhiteSpace(car.Manufacturer))
-        {
-            throw new ArgumentException("Manufacturer cannot be empty.");
-        }
-
-        if (car.Manufacturer.Length < 2 || car.Manufacturer.Length > 50)
-        {
-            throw new ArgumentException("Manufacturer must be between 2 and 50 characters.");
-        }
-
-        if (!car.Manufacturer.Any(char.IsLetter))
-        {
-            throw new ArgumentException("Manufacturer must contain at least one letter.");
-        }
-
-        if (string.IsNullOrWhiteSpace(car.Name))
-        {
-            throw new ArgumentException("Name cannot be empty.");
-        }
-
-        if (car.Name.Length > 50)
-        {
-            throw new ArgumentException("Name cannot be longer than 50 characters.");
-        }
-
-        if (!car.Name.Any(char.IsLetterOrDigit))
-        {
-            throw new ArgumentException("Name must contain at least one letter or number.");
-        }
-
-        if (car.Price < 1_000 || car.Price > 1_000_000)
-        {
-            throw new ArgumentException("Price must be between 1,000 and 1,000,000.");
-        }
-
-        if (car.Year < 1900 || car.Year > DateTime.UtcNow.Year + 1)
-        {
-            throw new ArgumentException("Year must be between 1900 and next year.");
-        }
-    }
 }

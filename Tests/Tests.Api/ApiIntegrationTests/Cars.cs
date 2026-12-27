@@ -125,6 +125,34 @@ namespace Tests.Api.ApiIntegrationTests
             Assert.Equal(pageSize, returnedPageSize.GetInt32());
         }
 
+        [Theory]
+        [InlineData(1, 101)]
+        [InlineData(1, 102)]
+        [InlineData(1, 0)]
+        [InlineData(1, -1)]
+        public async Task GetAllCars_AsAuthenticated_BadPageSize_ReturnsBadRequest(int page, int pageSize)
+        {
+            using var client = ApiTestClient.Create();
+            await Helpers.AuthenticateAsAdminAsync(client);
+
+
+            using var response = await client.GetAsync($"{CarsEndpoint}?page={page}&pageSize={pageSize}");
+
+
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            var error = Helpers.GetProperty(body, "errors");
+            var pageSizeErrors = Helpers.GetProperty(error, "PageSize");
+
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Equal(JsonValueKind.Array, pageSizeErrors.ValueKind);
+            Assert.Equal(
+                "The field PageSize must be between 1 and 100.",
+                pageSizeErrors[0].GetString());
+        }
+
+
+
 
         [Fact]
         public async Task GetCarById_AsAuthenticated_Returns200()
