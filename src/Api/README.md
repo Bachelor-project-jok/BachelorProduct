@@ -152,7 +152,7 @@ private void CleanCar(Car car)
 Only some get endpoints allows cashing, duration is in seconds so 30 minutes and locations specifies who is allowed to change, in this case it is the client
 
 ## Pagination
-`GET /api/v1/cars` and `GET /api/v1/wishlist` return one page of cars at a time:
+`GET /api/v1/cars` and `GET /api/v1/wishlist/cars` return one page of cars at a time:
 
 ```
 GET /api/v1/cars?page=2&pageSize=10
@@ -183,7 +183,7 @@ Example response:
 - The response and each car also contain `links`, see [HATEOAS](#hateoas).
 
 ## HATEOAS
-`GET /api/v1/cars` and `GET /api/v1/wishlist` return links to the other pages, so the frontend does not
+`GET /api/v1/cars` and `GET /api/v1/wishlist/cars` return links to the other pages, so the frontend does not
 have to build the URLs itself. This is the end of the response for page 2 of 41:
 
 ```json
@@ -209,14 +209,14 @@ have to build the URLs itself. This is the end of the response for page 2 of 41:
 - `PaginationLinks` in `src/Api/Services/Helpers` builds the links.
 
 ### Links on each car
-Each car in `GET /api/v1/cars`, `GET /api/v1/cars/{id}` and `GET /api/v1/wishlist` also has `links`.
+Each car in `GET /api/v1/cars`, `GET /api/v1/cars/{id}` and `GET /api/v1/wishlist/cars` also has `links`.
 They tell the frontend which buttons to show for that car:
 
 | Link | Request | Included |
 | --- | --- | --- |
 | `self` | `GET /api/v1/cars/{id}` | Always |
-| `add-to-wishlist` | `POST /api/v1/wishlist/{id}` | Everywhere except in the wishlist |
-| `remove-from-wishlist` | `DELETE /api/v1/wishlist/{id}` | Only in the wishlist |
+| `add-to-wishlist` | `POST /api/v1/wishlist/cars/{id}` | Everywhere except in the wishlist |
+| `remove-from-wishlist` | `DELETE /api/v1/wishlist/cars/{id}` | Only in the wishlist |
 | `update` | `PUT /api/v1/cars/{id}` | Only for the admin, and not in the wishlist |
 | `delete` | `DELETE /api/v1/cars/{id}` | Only for the admin, and not in the wishlist |
 

@@ -24,7 +24,7 @@ public static class CarLinks
         response.Links =
         [
             new() { Rel = "self", Href = $"/api/v1/cars/{car.Id}", Method = "GET" },
-            new() { Rel = "remove-from-wishlist", Href = $"/api/v1/wishlist/{car.Id}", Method = "DELETE" }
+            new() { Rel = "remove-from-wishlist", Href = $"/api/v1/wishlist/cars/{car.Id}", Method = "DELETE" }
         ];
 
         return response;
@@ -33,7 +33,7 @@ public static class CarLinks
     public static List<HateoasLink> Create(int carId, bool isAdmin)
     {
         var carUrl = $"/api/v1/cars/{carId}";
-        var wishlistUrl = $"/api/v1/wishlist/{carId}";
+        var wishlistUrl = $"/api/v1/wishlist/cars/{carId}";
 
         var links = new List<HateoasLink>
         {

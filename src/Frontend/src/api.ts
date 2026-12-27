@@ -80,7 +80,7 @@ export function hasLink(car: Car, rel: string) {
 }
 
 async function isInWishlist(car: Car) {
-  let path: string | undefined = '/api/v1/wishlist?page=1&pageSize=100'
+  let path: string | undefined = '/api/v1/wishlist/cars?page=1&pageSize=100'
 
   while (path !== undefined) {
     const wishlist: CarPage = await getCars(path)
