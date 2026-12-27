@@ -4,9 +4,9 @@ namespace BachelorProduct.Contracts.Dtos;
 
 public class PaginationQuery
 {
-    [Range(1, 1_000_000)]
-    public int Page { get; set; } = 1;
-
     [Range(1, 100)]
-    public int PageSize { get; set; } = 10;
+    public int Limit { get; set; } = 10;
+
+    [Range(0, 1_000_000)]
+    public int Offset { get; set; } = 0;
 }

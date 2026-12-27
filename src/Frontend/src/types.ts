@@ -22,9 +22,10 @@ export type CarInput = {
 
 export type CarPage = {
   results: Car[]
-  page: number
-  pageSize: number
+  limit: number
+  offset: number
   totalCount: number
+  page: number
   totalPages: number
   links: Link[]
 }

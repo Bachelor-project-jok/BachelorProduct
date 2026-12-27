@@ -4,32 +4,34 @@ namespace BachelorProduct.Api.Services.Helpers;
 
 public static class PaginationLinks
 {
-    public static List<HateoasLink> Create(string path, int page, int pageSize, int totalPages)
+    public static List<HateoasLink> Create(string path, int limit, int offset, int totalCount)
     {
-        HateoasLink PageLink(string rel, int pageNumber) => new()
+        HateoasLink PageLink(string rel, int linkOffset) => new()
         {
             Rel = rel,
-            Href = $"{path}?page={pageNumber}&pageSize={pageSize}",
+            Href = $"{path}?limit={limit}&offset={linkOffset}",
             Method = "GET"
         };
 
-        var links = new List<HateoasLink> { PageLink("self", page) };
+        var links = new List<HateoasLink> { PageLink("self", offset) };
 
-        if (totalPages > 0)
+        if (totalCount > 0)
         {
-            links.Add(PageLink("first", 1));
+            var lastOffset = (totalCount - 1) / limit * limit;
 
-            if (page > 1)
+            links.Add(PageLink("first", 0));
+
+            if (offset > 0)
             {
-                links.Add(PageLink("prev", Math.Min(page - 1, totalPages)));
+                links.Add(PageLink("prev", Math.Clamp(offset - limit, 0, lastOffset)));
             }
 
-            if (page < totalPages)
+            if (offset + limit < totalCount)
             {
-                links.Add(PageLink("next", page + 1));
+                links.Add(PageLink("next", offset + limit));
             }
 
-            links.Add(PageLink("last", totalPages));
+            links.Add(PageLink("last", lastOffset));
         }
 
         return links;

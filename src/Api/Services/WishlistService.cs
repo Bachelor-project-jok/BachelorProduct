@@ -15,17 +15,17 @@ public class WishlistService
 
     public async Task<PagedResponse<CarResponse>> GetCarsFromWishlistAsync(int userId, PaginationQuery pagination, string path, CancellationToken cancellationToken)
     {
-        var cars = await _wishlistRepository.GetCarsFromWishlistAsync(userId, pagination.Page, pagination.PageSize, cancellationToken);
+        var cars = await _wishlistRepository.GetCarsFromWishlistAsync(userId, pagination.Limit, pagination.Offset, cancellationToken);
         var totalCount = await _wishlistRepository.CountCarsInWishlistAsync(userId, cancellationToken);
 
         var response = new PagedResponse<CarResponse>
         {
             Results = cars.Select(CarLinks.ToWishlistResponse).ToList(),
-            Page = pagination.Page,
-            PageSize = pagination.PageSize,
+            Limit = pagination.Limit,
+            Offset = pagination.Offset,
             TotalCount = totalCount
         };
-        response.Links = PaginationLinks.Create(path, response.Page, response.PageSize, response.TotalPages);
+        response.Links = PaginationLinks.Create(path, response.Limit, response.Offset, response.TotalCount);
 
         return response;
     }

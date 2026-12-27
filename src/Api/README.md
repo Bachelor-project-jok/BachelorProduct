@@ -155,13 +155,13 @@ Only some get endpoints allows cashing, duration is in seconds so 30 minutes and
 `GET /api/v1/cars` and `GET /api/v1/wishlist/cars` return one page of cars at a time:
 
 ```
-GET /api/v1/cars?page=2&pageSize=10
+GET /api/v1/cars?limit=10&offset=10
 ```
 
-| Parameter | Default | Allowed values |
-| --- | --- | --- |
-| `page` | 1 | 1 to 1,000,000 |
-| `pageSize` | 10 | 1 to 100 |
+| Parameter | Meaning | Default | Allowed values |
+| --- | --- | --- | --- |
+| `limit` | How many cars to return | 10 | 1 to 100 |
+| `offset` | How many cars to skip | 0 | 0 to 1,000,000 |
 
 Example response:
 ```json
@@ -169,9 +169,10 @@ Example response:
   "results": [
     { "id": 1008, "manufacturer": "Volvo", "name": "V60", "price": 250000, "year": 2020 }
   ],
-  "page": 2,
-  "pageSize": 10,
+  "limit": 10,
+  "offset": 10,
   "totalCount": 403,
+  "page": 2,
   "totalPages": 41
 }
 ```
@@ -179,7 +180,8 @@ Example response:
 - `results` contains the cars on the requested page. The example shows only one of them.
 - `totalCount` is the number of cars on all pages together.
 - A value outside the allowed range returns 400 Bad Request.
-- A page after the last one returns 200 OK with an empty `results` list.
+- `page` and `totalPages` are calculated from `limit`, `offset` and `totalCount`.
+- An `offset` after the last car returns 200 OK with an empty `results` list.
 - The response and each car also contain `links`, see [HATEOAS](#hateoas).
 
 ## HATEOAS
@@ -188,11 +190,11 @@ have to build the URLs itself. This is the end of the response for page 2 of 41:
 
 ```json
 "links": [
-  { "rel": "self", "href": "/api/v1/cars?page=2&pageSize=10", "method": "GET" },
-  { "rel": "first", "href": "/api/v1/cars?page=1&pageSize=10", "method": "GET" },
-  { "rel": "prev", "href": "/api/v1/cars?page=1&pageSize=10", "method": "GET" },
-  { "rel": "next", "href": "/api/v1/cars?page=3&pageSize=10", "method": "GET" },
-  { "rel": "last", "href": "/api/v1/cars?page=41&pageSize=10", "method": "GET" }
+  { "rel": "self", "href": "/api/v1/cars?limit=10&offset=10", "method": "GET" },
+  { "rel": "first", "href": "/api/v1/cars?limit=10&offset=0", "method": "GET" },
+  { "rel": "prev", "href": "/api/v1/cars?limit=10&offset=0", "method": "GET" },
+  { "rel": "next", "href": "/api/v1/cars?limit=10&offset=20", "method": "GET" },
+  { "rel": "last", "href": "/api/v1/cars?limit=10&offset=400", "method": "GET" }
 ]
 ```
 
@@ -200,12 +202,12 @@ have to build the URLs itself. This is the end of the response for page 2 of 41:
 | --- | --- | --- |
 | `self` | The current page | Always |
 | `first` | The first page | When the list is not empty |
-| `prev` | The page before | When the list is not empty and `page` is higher than 1 |
+| `prev` | The page before | When the list is not empty and `offset` is higher than 0 |
 | `next` | The page after | When there are more pages |
 | `last` | The last page | When the list is not empty |
 
 - `href` does not include the API's address. The frontend must put it in front, for example `http://localhost:5074`.
-- If `page` is higher than the last page, `prev` leads to the last page.
+- If `offset` is after the last car, `prev` leads to the last page.
 - `PaginationLinks` in `src/Api/Services/Helpers` builds the links.
 
 ### Links on each car
