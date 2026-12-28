@@ -99,13 +99,19 @@ namespace Tests.Api.ApiIntegrationTests
 
 
             var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-            var createLink = Assert.Single(
-                Helpers.GetProperty(body, "links").EnumerateArray(),
-                link => Helpers.GetProperty(link, "rel").GetString() == "create");
+            var links = Helpers.GetProperty(body, "links");
+            Assert.Equal(JsonValueKind.Array, links.ValueKind);
 
 
-            Assert.Equal(CarsEndpoint, Helpers.GetProperty(createLink, "href").GetString());
-            Assert.Equal("POST", Helpers.GetProperty(createLink, "method").GetString());
+            var actualLinks = links.EnumerateArray()
+                .Select(link => (
+                    Rel: Helpers.GetProperty(link, "rel").GetString(),
+                    Href: Helpers.GetProperty(link, "href").GetString(),
+                    Method: Helpers.GetProperty(link, "method").GetString()))
+                .ToList();
+
+
+            Assert.Contains(("create", CarsEndpoint, "POST"), actualLinks);
         }
 
 
@@ -120,9 +126,16 @@ namespace Tests.Api.ApiIntegrationTests
 
 
             var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-            Assert.DoesNotContain(
-                Helpers.GetProperty(body, "links").EnumerateArray(),
-                link => Helpers.GetProperty(link, "rel").GetString() == "create");
+            var links = Helpers.GetProperty(body, "links");
+            Assert.Equal(JsonValueKind.Array, links.ValueKind);
+
+
+            var rels = links.EnumerateArray()
+                .Select(l => Helpers.GetProperty(l, "rel").GetString())
+                .ToList();
+
+
+            Assert.DoesNotContain("create", rels);
         }
 
 

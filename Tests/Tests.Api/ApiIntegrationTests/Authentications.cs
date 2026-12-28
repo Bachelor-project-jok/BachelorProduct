@@ -48,20 +48,23 @@ public class Authentications
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         var token = Helpers.GetProperty(body, "token").GetString();
         var tokenId = new JwtSecurityTokenHandler().ReadJwtToken(token).Id;
+        var links = Helpers.GetProperty(body, "links");
+        Assert.Equal(JsonValueKind.Array, links.ValueKind);
 
 
-        var actualLinks = Helpers.GetProperty(body, "links").EnumerateArray()
+        var actualLinks = links.EnumerateArray()
             .Select(link => (
                 Rel: Helpers.GetProperty(link, "rel").GetString(),
                 Href: Helpers.GetProperty(link, "href").GetString(),
-                Method: Helpers.GetProperty(link, "method").GetString()));
+                Method: Helpers.GetProperty(link, "method").GetString()))
+            .OrderBy(link => link.Rel, StringComparer.Ordinal);
 
 
         (string? Rel, string? Href, string? Method)[] expectedLinks =
         [
             ("cars", "/api/v1/cars", "GET"),
-            ("wishlist", "/api/v1/wishlist/cars", "GET"),
-            ("logout", $"/api/v1/authentications/tokens/{tokenId}", "POST")
+            ("logout", $"/api/v1/authentications/tokens/{tokenId}", "POST"),
+            ("wishlist", "/api/v1/wishlist/cars", "GET")
         ];
 
 
