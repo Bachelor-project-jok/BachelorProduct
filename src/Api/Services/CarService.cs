@@ -31,6 +31,11 @@ public class CarService
         };
         response.Links = PaginationLinks.Create(path, response.Limit, response.Offset, response.TotalCount);
 
+        if (isAdmin)
+        {
+            response.Links.Add(new() { Rel = "create", Href = "/api/v1/cars", Method = "POST" });
+        }
+
         return response;
     }
 

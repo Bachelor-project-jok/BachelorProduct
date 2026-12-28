@@ -88,6 +88,44 @@ namespace Tests.Api.ApiIntegrationTests
         }
 
 
+        [Fact]
+        public async Task GetAllCars_AsAdmin_ReturnsCreateLink()
+        {
+            using var client = ApiTestClient.Create();
+            await Helpers.AuthenticateAsAdminAsync(client);
+
+
+            using var response = await client.GetAsync(CarsEndpoint);
+
+
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            var createLink = Assert.Single(
+                Helpers.GetProperty(body, "links").EnumerateArray(),
+                link => Helpers.GetProperty(link, "rel").GetString() == "create");
+
+
+            Assert.Equal(CarsEndpoint, Helpers.GetProperty(createLink, "href").GetString());
+            Assert.Equal("POST", Helpers.GetProperty(createLink, "method").GetString());
+        }
+
+
+        [Fact]
+        public async Task GetAllCars_AsUser_DoesNotReturnCreateLink()
+        {
+            using var client = ApiTestClient.Create();
+            await Helpers.AuthenticateAsUserAsync(client);
+
+
+            using var response = await client.GetAsync(CarsEndpoint);
+
+
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.DoesNotContain(
+                Helpers.GetProperty(body, "links").EnumerateArray(),
+                link => Helpers.GetProperty(link, "rel").GetString() == "create");
+        }
+
+
         [Theory]
         [InlineData(10, 0)]
         [InlineData(1, 0)]

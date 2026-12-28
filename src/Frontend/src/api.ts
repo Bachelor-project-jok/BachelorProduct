@@ -1,5 +1,5 @@
 import { clearLogin, getLoginLink, getToken, saveLogin } from './auth'
-import type { Car, CarInput, CarPage } from './types'
+import type { Car, CarInput, CarPage, Link } from './types'
 
 const API_URL = import.meta.env.VITE_API_URL
 
@@ -72,8 +72,12 @@ export async function getCars(path: string): Promise<CarPage> {
   return response.json()
 }
 
-export async function createCar(input: CarInput) {
-  await request('/api/v1/cars', 'POST', input)
+export async function createCar(link: Link | undefined, input: CarInput) {
+  if (link === undefined) {
+    throw new Error(ERROR_MESSAGES[403])
+  }
+
+  await request(link.href, link.method, input)
 }
 
 export function hasLink(car: Car, rel: string) {
