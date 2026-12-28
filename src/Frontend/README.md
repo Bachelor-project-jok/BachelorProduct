@@ -59,7 +59,7 @@ Run these in `src/Frontend`:
 | --- | --- |
 | `App.tsx` | The top bar, and which address shows which page |
 | `api.ts` | All calls to the API, and the error messages |
-| `auth.ts` | Saves and reads the login token |
+| `auth.ts` | Saves and reads the login token and the links from the login |
 | `types.ts` | What a car, a link and a page of cars look like |
 | `index.css` | The styling for all pages |
 | `pages` | The login page, the car list and the wishlist |

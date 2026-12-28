@@ -7,9 +7,7 @@ import { useCarPage } from '../hooks/useCarPage'
 import type { Car } from '../types'
 
 function CarsPage() {
-  const { carPage, message, error, setMessage, navigate, reload, runLink } = useCarPage(
-    '/api/v1/cars?limit=10&offset=0',
-  )
+  const { carPage, message, error, setMessage, navigate, reload, runLink } = useCarPage('cars')
   const [formCar, setFormCar] = useState<Car | 'new' | null>(null)
   const admin = isAdmin()
 

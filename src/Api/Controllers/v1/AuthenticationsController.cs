@@ -1,4 +1,5 @@
 using BachelorProduct.Api.Services;
+using BachelorProduct.Api.Services.Helpers;
 using BachelorProduct.Api.Services.TokenServices;
 using BachelorProduct.Contracts.V1;
 using Grpc.Core;
@@ -45,7 +46,7 @@ public class AuthenticationsController : ControllerBase
             if (isAuthenticated)
             {
                 string token = _jwtService.GenerateJwtToken(reply.UserId, request.Username, reply.Role);
-                return Ok(new { reply, token });
+                return Ok(new { reply, token, links = LoginLinks.Create(token) });
             }
             return Unauthorized(reply);
         }

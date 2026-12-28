@@ -210,6 +210,17 @@ have to build the URLs itself. This is the end of the response for page 2 of 41:
 - If `offset` is after the last car, `prev` leads to the last page.
 - `PaginationLinks` in `src/Api/Services/Helpers` builds the links.
 
+### Links after login
+A successful login returns `links` together with the token, so the frontend only needs to know the login URL:
+
+| Link | Request |
+| --- | --- |
+| `cars` | `GET /api/v1/cars` |
+| `wishlist` | `GET /api/v1/wishlist/cars` |
+| `logout` | `POST /api/v1/authentications/tokens/{jwtId}` |
+
+- `LoginLinks` in `src/Api/Services/Helpers` builds these links.
+
 ### Links on each car
 Each car in `GET /api/v1/cars`, `GET /api/v1/cars/{id}` and `GET /api/v1/wishlist/cars` also has `links`.
 They tell the frontend which buttons to show for that car:
