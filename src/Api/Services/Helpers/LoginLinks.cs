@@ -12,7 +12,7 @@ public static class LoginLinks
         return
         [
             new() { Rel = "cars", Href = "/api/v1/cars", Method = "GET" },
-            new() { Rel = "wishlist", Href = "/api/v1/wishlist/cars", Method = "GET" },
+            new() { Rel = "wishlist", Href = "/api/v1/wishlists/cars", Method = "GET" },
             new() { Rel = "logout", Href = $"/api/v1/authentications/tokens/{tokenId}", Method = "POST" }
         ];
     }

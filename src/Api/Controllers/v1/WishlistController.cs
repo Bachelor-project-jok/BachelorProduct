@@ -8,7 +8,7 @@ namespace BachelorProduct.Api.Controllers.v1;
 
 [ApiController]
 [Authorize]
-[Route("api/v1/wishlist/cars")]
+[Route("api/v1/wishlists/cars")]
 public class WishlistController : ControllerBase
 {
     private readonly WishlistService _wishlistService;

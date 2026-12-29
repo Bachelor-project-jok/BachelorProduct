@@ -64,7 +64,7 @@ public class Authentications
         [
             ("cars", "/api/v1/cars", "GET"),
             ("logout", $"/api/v1/authentications/tokens/{tokenId}", "POST"),
-            ("wishlist", "/api/v1/wishlist/cars", "GET")
+            ("wishlist", "/api/v1/wishlists/cars", "GET")
         ];
 
 

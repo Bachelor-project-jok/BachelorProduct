@@ -280,7 +280,7 @@ namespace Tests.Api.ApiIntegrationTests
 
             (string? Rel, string? Href, string? Method)[] expectedLinks =
             [
-                ("add-to-wishlist", "/api/v1/wishlist/cars/1", "POST"),
+                ("add-to-wishlist", "/api/v1/wishlists/cars/1", "POST"),
                 ("delete", $"{CarsEndpoint}/1", "DELETE"),
                 ("self", $"{CarsEndpoint}/1", "GET"),
                 ("update", $"{CarsEndpoint}/1", "PUT")
