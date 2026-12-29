@@ -51,20 +51,20 @@ namespace Tests.Api.ApiIntegrationTests
 
 
         [Theory]
-        [InlineData(1, 10)]
-        [InlineData(2, 10)]
-        [InlineData(41, 10)]
-        public async Task GetAllCars_AsAuthenticated_ReturnsPaginationLinks(int page, int pageSize)
+        [InlineData(10, 0)]
+        [InlineData(10, 10)]
+        [InlineData(10, 400)]
+        public async Task GetAllCars_AsAuthenticated_ReturnsPaginationLinks(int limit, int offset)
         {
             using var client = ApiTestClient.Create();
             await Helpers.AuthenticateAsAdminAsync(client);
 
 
-            using var response = await client.GetAsync($"{CarsEndpoint}?page={page}&pageSize={pageSize}");
+            using var response = await client.GetAsync($"{CarsEndpoint}?limit={limit}&offset={offset}");
 
 
             var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-            var totalPages = Helpers.GetProperty(body, "totalPages").GetInt32();
+            var totalCount = Helpers.GetProperty(body, "totalCount").GetInt32();
 
 
             var links = Helpers.GetProperty(body, "links");
@@ -81,27 +81,78 @@ namespace Tests.Api.ApiIntegrationTests
             Assert.Contains("last", rels);
 
 
-            if (page < totalPages)
+            if (offset + limit < totalCount)
                 Assert.Contains("next", rels);
             else
                 Assert.DoesNotContain("next", rels);
         }
 
 
-        [Theory]
-        [InlineData(1, 10)]
-        [InlineData(1, 1)]
-        [InlineData(2, 50)]
-        [InlineData(1, 100)]
-        //last page
-        [InlineData(41, 10)]
-        public async Task GetAllCars_AsAuthenticated_ReturnsPaginatedResponse(int page, int pageSize)
+        [Fact]
+        public async Task GetAllCars_AsAdmin_ReturnsCreateLink()
         {
             using var client = ApiTestClient.Create();
             await Helpers.AuthenticateAsAdminAsync(client);
 
 
-            using var response = await client.GetAsync($"{CarsEndpoint}?page={page}&pageSize={pageSize}");
+            using var response = await client.GetAsync(CarsEndpoint);
+
+
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            var links = Helpers.GetProperty(body, "links");
+            Assert.Equal(JsonValueKind.Array, links.ValueKind);
+
+
+            var actualLinks = links.EnumerateArray()
+                .Select(link => (
+                    Rel: Helpers.GetProperty(link, "rel").GetString(),
+                    Href: Helpers.GetProperty(link, "href").GetString(),
+                    Method: Helpers.GetProperty(link, "method").GetString()))
+                .ToList();
+
+
+            Assert.Contains(("create", CarsEndpoint, "POST"), actualLinks);
+        }
+
+
+        [Fact]
+        public async Task GetAllCars_AsUser_DoesNotReturnCreateLink()
+        {
+            using var client = ApiTestClient.Create();
+            await Helpers.AuthenticateAsUserAsync(client);
+
+
+            using var response = await client.GetAsync(CarsEndpoint);
+
+
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            var links = Helpers.GetProperty(body, "links");
+            Assert.Equal(JsonValueKind.Array, links.ValueKind);
+
+
+            var rels = links.EnumerateArray()
+                .Select(l => Helpers.GetProperty(l, "rel").GetString())
+                .ToList();
+
+
+            Assert.DoesNotContain("create", rels);
+        }
+
+
+        [Theory]
+        [InlineData(10, 0)]
+        [InlineData(1, 0)]
+        [InlineData(50, 50)]
+        [InlineData(100, 0)]
+        //last page
+        [InlineData(10, 400)]
+        public async Task GetAllCars_AsAuthenticated_ReturnsPaginatedResponse(int limit, int offset)
+        {
+            using var client = ApiTestClient.Create();
+            await Helpers.AuthenticateAsAdminAsync(client);
+
+
+            using var response = await client.GetAsync($"{CarsEndpoint}?limit={limit}&offset={offset}");
 
 
             var body = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -110,45 +161,45 @@ namespace Tests.Api.ApiIntegrationTests
 
 
             var totalCount = Helpers.GetProperty(body, "totalCount").GetInt32();
-            var expectedCount = Math.Min(pageSize, Math.Max(0, totalCount - (page - 1) * pageSize));
+            var expectedCount = Math.Min(limit, Math.Max(0, totalCount - offset));
 
 
             var numOfCars = returnedCars.GetArrayLength();
             Assert.Equal(expectedCount, numOfCars);
 
 
-            var returnedPage = Helpers.GetProperty(body, "page");
-            var returnedPageSize = Helpers.GetProperty(body, "pageSize");
+            var returnedLimit = Helpers.GetProperty(body, "limit");
+            var returnedOffset = Helpers.GetProperty(body, "offset");
 
 
-            Assert.Equal(page, returnedPage.GetInt32());
-            Assert.Equal(pageSize, returnedPageSize.GetInt32());
+            Assert.Equal(limit, returnedLimit.GetInt32());
+            Assert.Equal(offset, returnedOffset.GetInt32());
         }
 
         [Theory]
-        [InlineData(1, 101)]
-        [InlineData(1, 102)]
-        [InlineData(1, 0)]
-        [InlineData(1, -1)]
-        public async Task GetAllCars_AsAuthenticated_BadPageSize_ReturnsBadRequest(int page, int pageSize)
+        [InlineData(101, 0)]
+        [InlineData(102, 0)]
+        [InlineData(0, 0)]
+        [InlineData(-1, 0)]
+        public async Task GetAllCars_AsAuthenticated_BadLimit_ReturnsBadRequest(int limit, int offset)
         {
             using var client = ApiTestClient.Create();
             await Helpers.AuthenticateAsAdminAsync(client);
 
 
-            using var response = await client.GetAsync($"{CarsEndpoint}?page={page}&pageSize={pageSize}");
+            using var response = await client.GetAsync($"{CarsEndpoint}?limit={limit}&offset={offset}");
 
 
             var body = await response.Content.ReadFromJsonAsync<JsonElement>();
             var error = Helpers.GetProperty(body, "errors");
-            var pageSizeErrors = Helpers.GetProperty(error, "PageSize");
+            var limitErrors = Helpers.GetProperty(error, "Limit");
 
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-            Assert.Equal(JsonValueKind.Array, pageSizeErrors.ValueKind);
+            Assert.Equal(JsonValueKind.Array, limitErrors.ValueKind);
             Assert.Equal(
-                "The field PageSize must be between 1 and 100.",
-                pageSizeErrors[0].GetString());
+                "The field Limit must be between 1 and 100.",
+                limitErrors[0].GetString());
         }
 
 
@@ -229,7 +280,7 @@ namespace Tests.Api.ApiIntegrationTests
 
             (string? Rel, string? Href, string? Method)[] expectedLinks =
             [
-                ("add-to-wishlist", "/api/v1/wishlist/1", "POST"),
+                ("add-to-wishlist", "/api/v1/wishlists/cars/1", "POST"),
                 ("delete", $"{CarsEndpoint}/1", "DELETE"),
                 ("self", $"{CarsEndpoint}/1", "GET"),
                 ("update", $"{CarsEndpoint}/1", "PUT")

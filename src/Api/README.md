@@ -152,16 +152,16 @@ private void CleanCar(Car car)
 Only some get endpoints allows cashing, duration is in seconds so 30 minutes and locations specifies who is allowed to change, in this case it is the client
 
 ## Pagination
-`GET /api/v1/cars` and `GET /api/v1/wishlist` return one page of cars at a time:
+`GET /api/v1/cars` and `GET /api/v1/wishlists/cars` return one page of cars at a time:
 
 ```
-GET /api/v1/cars?page=2&pageSize=10
+GET /api/v1/cars?limit=10&offset=10
 ```
 
-| Parameter | Default | Allowed values |
-| --- | --- | --- |
-| `page` | 1 | 1 to 1,000,000 |
-| `pageSize` | 10 | 1 to 100 |
+| Parameter | Meaning | Default | Allowed values |
+| --- | --- | --- | --- |
+| `limit` | How many cars to return | 10 | 1 to 100 |
+| `offset` | How many cars to skip | 0 | 0 to 1,000,000 |
 
 Example response:
 ```json
@@ -169,9 +169,10 @@ Example response:
   "results": [
     { "id": 1008, "manufacturer": "Volvo", "name": "V60", "price": 250000, "year": 2020 }
   ],
-  "page": 2,
-  "pageSize": 10,
+  "limit": 10,
+  "offset": 10,
   "totalCount": 403,
+  "page": 2,
   "totalPages": 41
 }
 ```
@@ -179,20 +180,21 @@ Example response:
 - `results` contains the cars on the requested page. The example shows only one of them.
 - `totalCount` is the number of cars on all pages together.
 - A value outside the allowed range returns 400 Bad Request.
-- A page after the last one returns 200 OK with an empty `results` list.
+- `page` and `totalPages` are calculated from `limit`, `offset` and `totalCount`.
+- An `offset` after the last car returns 200 OK with an empty `results` list.
 - The response and each car also contain `links`, see [HATEOAS](#hateoas).
 
 ## HATEOAS
-`GET /api/v1/cars` and `GET /api/v1/wishlist` return links to the other pages, so the frontend does not
+`GET /api/v1/cars` and `GET /api/v1/wishlists/cars` return links to the other pages, so the frontend does not
 have to build the URLs itself. This is the end of the response for page 2 of 41:
 
 ```json
 "links": [
-  { "rel": "self", "href": "/api/v1/cars?page=2&pageSize=10", "method": "GET" },
-  { "rel": "first", "href": "/api/v1/cars?page=1&pageSize=10", "method": "GET" },
-  { "rel": "prev", "href": "/api/v1/cars?page=1&pageSize=10", "method": "GET" },
-  { "rel": "next", "href": "/api/v1/cars?page=3&pageSize=10", "method": "GET" },
-  { "rel": "last", "href": "/api/v1/cars?page=41&pageSize=10", "method": "GET" }
+  { "rel": "self", "href": "/api/v1/cars?limit=10&offset=10", "method": "GET" },
+  { "rel": "first", "href": "/api/v1/cars?limit=10&offset=0", "method": "GET" },
+  { "rel": "prev", "href": "/api/v1/cars?limit=10&offset=0", "method": "GET" },
+  { "rel": "next", "href": "/api/v1/cars?limit=10&offset=20", "method": "GET" },
+  { "rel": "last", "href": "/api/v1/cars?limit=10&offset=400", "method": "GET" }
 ]
 ```
 
@@ -200,23 +202,35 @@ have to build the URLs itself. This is the end of the response for page 2 of 41:
 | --- | --- | --- |
 | `self` | The current page | Always |
 | `first` | The first page | When the list is not empty |
-| `prev` | The page before | When the list is not empty and `page` is higher than 1 |
+| `prev` | The page before | When the list is not empty and `offset` is higher than 0 |
 | `next` | The page after | When there are more pages |
 | `last` | The last page | When the list is not empty |
+| `create` | Creating a car, `POST /api/v1/cars` | Only for the admin, and not in the wishlist |
 
 - `href` does not include the API's address. The frontend must put it in front, for example `http://localhost:5074`.
-- If `page` is higher than the last page, `prev` leads to the last page.
-- `PaginationLinks` in `src/Api/Services/Helpers` builds the links.
+- If `offset` is after the last car, `prev` leads to the last page.
+- `PaginationLinks` in `src/Api/Services/Helpers` builds the page links, and `CarService` adds `create`.
+
+### Links after login
+A successful login returns `links` together with the token, so the frontend only needs to know the login URL:
+
+| Link | Request |
+| --- | --- |
+| `cars` | `GET /api/v1/cars` |
+| `wishlist` | `GET /api/v1/wishlists/cars` |
+| `logout` | `POST /api/v1/authentications/tokens/{jwtId}` |
+
+- `LoginLinks` in `src/Api/Services/Helpers` builds these links.
 
 ### Links on each car
-Each car in `GET /api/v1/cars`, `GET /api/v1/cars/{id}` and `GET /api/v1/wishlist` also has `links`.
+Each car in `GET /api/v1/cars`, `GET /api/v1/cars/{id}` and `GET /api/v1/wishlists/cars` also has `links`.
 They tell the frontend which buttons to show for that car:
 
 | Link | Request | Included |
 | --- | --- | --- |
 | `self` | `GET /api/v1/cars/{id}` | Always |
-| `add-to-wishlist` | `POST /api/v1/wishlist/{id}` | Everywhere except in the wishlist |
-| `remove-from-wishlist` | `DELETE /api/v1/wishlist/{id}` | Only in the wishlist |
+| `add-to-wishlist` | `POST /api/v1/wishlists/cars/{id}` | Everywhere except in the wishlist |
+| `remove-from-wishlist` | `DELETE /api/v1/wishlists/cars/{id}` | Only in the wishlist |
 | `update` | `PUT /api/v1/cars/{id}` | Only for the admin, and not in the wishlist |
 | `delete` | `DELETE /api/v1/cars/{id}` | Only for the admin, and not in the wishlist |
 

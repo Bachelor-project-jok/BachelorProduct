@@ -1,5 +1,5 @@
-import { clearToken, getToken, getTokenId, saveToken } from './auth'
-import type { Car, CarInput, CarPage } from './types'
+import { clearLogin, getLoginLink, getToken, saveLogin } from './auth'
+import type { Car, CarInput, CarPage, Link } from './types'
 
 const API_URL = import.meta.env.VITE_API_URL
 
@@ -40,7 +40,7 @@ async function request(path: string, method = 'GET', body?: unknown) {
   })
 
   if (response.status === 401 && token !== null) {
-    clearToken()
+    clearLogin()
     window.location.reload()
     throw new Error('Your login has expired. Log in again.')
   }
@@ -53,17 +53,18 @@ async function request(path: string, method = 'GET', body?: unknown) {
 
 export async function login(username: string, password: string) {
   const response = await request('/api/v1/authentications/tokens', 'POST', { username, password })
-  const { token } = await response.json()
-  saveToken(token)
+  const { token, links } = await response.json()
+  saveLogin(token, links)
 }
 
 export async function logout() {
   try {
-    await request(`/api/v1/authentications/tokens/${getTokenId()}`, 'POST')
+    const link = getLoginLink('logout')
+    await request(link.href, link.method)
   } catch {
     console.warn('The API could not cancel the token. It stays valid until it expires.')
   }
-  clearToken()
+  clearLogin()
 }
 
 export async function getCars(path: string): Promise<CarPage> {
@@ -71,8 +72,12 @@ export async function getCars(path: string): Promise<CarPage> {
   return response.json()
 }
 
-export async function createCar(input: CarInput) {
-  await request('/api/v1/cars', 'POST', input)
+export async function createCar(link: Link | undefined, input: CarInput) {
+  if (link === undefined) {
+    throw new Error(ERROR_MESSAGES[403])
+  }
+
+  await request(link.href, link.method, input)
 }
 
 export function hasLink(car: Car, rel: string) {
@@ -80,7 +85,7 @@ export function hasLink(car: Car, rel: string) {
 }
 
 async function isInWishlist(car: Car) {
-  let path: string | undefined = '/api/v1/wishlist?page=1&pageSize=100'
+  let path: string | undefined = `${getLoginLink('wishlist').href}?limit=100`
 
   while (path !== undefined) {
     const wishlist: CarPage = await getCars(path)

@@ -1,14 +1,15 @@
 import { useState, type SubmitEvent } from 'react'
 import { createCar, followLink } from '../api'
-import type { Car } from '../types'
+import type { Car, Link } from '../types'
 
 type CarFormProps = {
   car: Car | null
+  createLink: Link | undefined
   onSaved: (message: string) => void
   onCancel: () => void
 }
 
-function CarForm({ car, onSaved, onCancel }: CarFormProps) {
+function CarForm({ car, createLink, onSaved, onCancel }: CarFormProps) {
   const [manufacturer, setManufacturer] = useState(car?.manufacturer ?? '')
   const [name, setName] = useState(car?.name ?? '')
   const [year, setYear] = useState(car ? String(car.year) : '')
@@ -28,7 +29,7 @@ function CarForm({ car, onSaved, onCancel }: CarFormProps) {
         await followLink(car, 'update', input)
         onSaved(`${manufacturer} ${name} was updated.`)
       } else {
-        await createCar(input)
+        await createCar(createLink, input)
         onSaved(`${manufacturer} ${name} was added.`)
       }
     } catch (error) {

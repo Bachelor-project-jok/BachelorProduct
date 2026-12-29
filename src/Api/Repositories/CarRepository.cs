@@ -14,13 +14,13 @@ public class CarRepository
         _db = db;
     }
 
-    public async Task<List<CarModel>> GetCarsPageAsync(int page, int pageSize, CancellationToken cancellationToken)
+    public async Task<List<CarModel>> GetCarsPageAsync(int limit, int offset, CancellationToken cancellationToken)
     {
         return await _db.Cars
             .AsNoTracking()
             .OrderBy(car => car.Id)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
+            .Skip(offset)
+            .Take(limit)
             .ToListAsync(cancellationToken);
     }
 

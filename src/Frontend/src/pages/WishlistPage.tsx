@@ -4,9 +4,7 @@ import { useCarPage } from '../hooks/useCarPage'
 import type { Car } from '../types'
 
 function WishlistPage() {
-  const { carPage, message, error, navigate, runLink } = useCarPage(
-    '/api/v1/wishlist?page=1&pageSize=10',
-  )
+  const { carPage, message, error, navigate, runLink } = useCarPage('wishlist')
 
   function renderButtons(car: Car) {
     const carName = `${car.manufacturer} ${car.name}`

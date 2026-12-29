@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router'
 import { logout } from './api'
-import { getToken, isAdmin } from './auth'
+import { isAdmin, isLoggedIn } from './auth'
 import CarsPage from './pages/CarsPage'
 import LoginPage from './pages/LoginPage'
 import WishlistPage from './pages/WishlistPage'
 
 function App() {
-  const [loggedIn, setLoggedIn] = useState(getToken() !== null)
+  const [loggedIn, setLoggedIn] = useState(isLoggedIn())
 
   async function handleLogout() {
     await logout()

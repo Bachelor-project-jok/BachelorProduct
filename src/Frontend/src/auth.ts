@@ -1,20 +1,38 @@
+import type { Link } from './types'
+
 const TOKEN_KEY = 'token'
+const LINKS_KEY = 'links'
 
 type TokenContent = {
-  jti: string
   role?: string
 }
 
-export function saveToken(token: string) {
+export function saveLogin(token: string, links: Link[]) {
   sessionStorage.setItem(TOKEN_KEY, token)
+  sessionStorage.setItem(LINKS_KEY, JSON.stringify(links))
 }
 
 export function getToken() {
   return sessionStorage.getItem(TOKEN_KEY)
 }
 
-export function clearToken() {
+export function getLoginLink(rel: string): Link {
+  const links: Link[] = JSON.parse(sessionStorage.getItem(LINKS_KEY) ?? '[]')
+  const link = links.find((link) => link.rel === rel)
+  if (link === undefined) {
+    throw new Error(`The API did not send a link to ${rel}.`)
+  }
+
+  return link
+}
+
+export function isLoggedIn() {
+  return getToken() !== null && sessionStorage.getItem(LINKS_KEY) !== null
+}
+
+export function clearLogin() {
   sessionStorage.removeItem(TOKEN_KEY)
+  sessionStorage.removeItem(LINKS_KEY)
 }
 
 function readToken(): TokenContent | null {
@@ -29,8 +47,4 @@ function readToken(): TokenContent | null {
 
 export function isAdmin() {
   return readToken()?.role === 'admin'
-}
-
-export function getTokenId() {
-  return readToken()?.jti
 }

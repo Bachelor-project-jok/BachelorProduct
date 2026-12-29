@@ -7,11 +7,10 @@ import { useCarPage } from '../hooks/useCarPage'
 import type { Car } from '../types'
 
 function CarsPage() {
-  const { carPage, message, error, setMessage, navigate, reload, runLink } = useCarPage(
-    '/api/v1/cars?page=1&pageSize=10',
-  )
+  const { carPage, message, error, setMessage, navigate, reload, runLink } = useCarPage('cars')
   const [formCar, setFormCar] = useState<Car | 'new' | null>(null)
   const admin = isAdmin()
+  const createLink = carPage?.links.find((link) => link.rel === 'create')
 
   function openForm(car: Car | 'new') {
     setMessage('')
@@ -67,6 +66,7 @@ function CarsPage() {
     return (
       <CarForm
         car={formCar === 'new' ? null : formCar}
+        createLink={createLink}
         onSaved={handleSaved}
         onCancel={() => setFormCar(null)}
       />
@@ -77,7 +77,7 @@ function CarsPage() {
     <main>
       <div className="toolbar">
         <h1>Cars</h1>
-        {admin && (
+        {createLink && (
           <button className="primary" onClick={() => openForm('new')}>
             New car
           </button>

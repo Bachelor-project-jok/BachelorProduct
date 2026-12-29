@@ -1,4 +1,5 @@
 using BachelorProduct.Api.Services;
+using BachelorProduct.Api.Services.Helpers;
 using BachelorProduct.Api.Services.TokenServices;
 using BachelorProduct.Contracts.V1;
 using Grpc.Core;
@@ -26,41 +27,6 @@ public class AuthenticationsController : ControllerBase
         _tokenBlacklist = tokenBlacklist;
     }
 
-    [HttpGet("cars")]
-    [Authorize]
-    [ProducesResponseType(typeof(GetCarsReply), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
-    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> GetCars(CancellationToken cancellationToken)
-    {
-        try
-        {
-            var reply = await _workerClient.GetCarsAsync(cancellationToken);
-            return Ok(reply);
-        }
-        catch (Exception exception) when (IsWorkerUnavailable(exception))
-        {
-            return WorkerUnavailable(exception);
-        }
-    }
-    [HttpGet("users")]
-    [Authorize]
-    [ProducesResponseType(typeof(GetUsersReply), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
-    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> GetUsers(CancellationToken cancellationToken)
-    {
-        try
-        {
-            var reply = await _workerClient.GetUsersAsync(cancellationToken);
-            return Ok(reply);
-        }
-        catch (Exception exception) when (IsWorkerUnavailable(exception))
-        {
-            return WorkerUnavailable(exception);
-        }
-    }
-
     [HttpPost("tokens")]
     [ProducesResponseType(typeof(LoginReply), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(LoginReply), StatusCodes.Status401Unauthorized)]
@@ -80,7 +46,7 @@ public class AuthenticationsController : ControllerBase
             if (isAuthenticated)
             {
                 string token = _jwtService.GenerateJwtToken(reply.UserId, request.Username, reply.Role);
-                return Ok(new { reply, token });
+                return Ok(new { reply, token, links = LoginLinks.Create(token) });
             }
             return Unauthorized(reply);
         }

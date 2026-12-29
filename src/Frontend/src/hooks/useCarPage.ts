@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { followLink, getCars } from '../api'
+import { getLoginLink } from '../auth'
 import type { Car, CarPage } from '../types'
 
-export function useCarPage(startPath: string) {
-  const [path, setPath] = useState(startPath)
+export function useCarPage(startLink: string) {
+  const [path, setPath] = useState(() => getLoginLink(startLink).href)
   const [reloads, setReloads] = useState(0)
   const [carPage, setCarPage] = useState<CarPage | null>(null)
   const [message, setMessage] = useState('')

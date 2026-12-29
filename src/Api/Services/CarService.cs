@@ -19,17 +19,22 @@ public class CarService
 
     public async Task<PagedResponse<CarResponse>> GetCarsPageAsync(PaginationQuery pagination, string path, bool isAdmin, CancellationToken cancellationToken)
     {
-        var cars = await _carRepository.GetCarsPageAsync(pagination.Page, pagination.PageSize, cancellationToken);
+        var cars = await _carRepository.GetCarsPageAsync(pagination.Limit, pagination.Offset, cancellationToken);
         var totalCount = await _carRepository.CountCarsAsync(cancellationToken);
 
         var response = new PagedResponse<CarResponse>
         {
             Results = cars.Select(car => CarLinks.ToResponse(car, isAdmin)).ToList(),
-            Page = pagination.Page,
-            PageSize = pagination.PageSize,
+            Limit = pagination.Limit,
+            Offset = pagination.Offset,
             TotalCount = totalCount
         };
-        response.Links = PaginationLinks.Create(path, response.Page, response.PageSize, response.TotalPages);
+        response.Links = PaginationLinks.Create(path, response.Limit, response.Offset, response.TotalCount);
+
+        if (isAdmin)
+        {
+            response.Links.Add(new() { Rel = "create", Href = "/api/v1/cars", Method = "POST" });
+        }
 
         return response;
     }
