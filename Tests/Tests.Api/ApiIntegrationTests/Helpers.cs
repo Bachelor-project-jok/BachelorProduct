@@ -54,7 +54,7 @@ internal static class Helpers
 
 internal static class ApiTestClient
 {
-    private static readonly Uri BaseAddress = new("https://localhost:7124");
+    private static readonly Uri BaseAddress = new("http://localhost:5074");
 
     internal static string GetAbsoluteUrl(string path) => new Uri(BaseAddress, path).AbsoluteUri;
 
