@@ -1,0 +1,40 @@
+name: Worker tests
+
+
+on:
+  push:
+    branches:
+      - '**'
+    paths:
+      - src/Worker/**
+      - Tests/Tests.Worker/Services/**
+      - Tests/Tests.Worker/Tests.Worker.csproj
+      - Natives/build32/**
+      - .github/workflows/worker-tests.yml
+
+  workflow_dispatch:
+
+
+permissions:
+  contents: read
+
+
+jobs:
+  worker-tests:
+    runs-on: windows-latest
+
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+          architecture: x86
+
+
+      - name: Run worker service tests
+        run: dotnet test Tests\Tests.Worker\Tests.Worker.csproj --configuration Debug --filter "FullyQualifiedName~Tests.Worker.Services." --verbosity normal

@@ -3,4 +3,8 @@
   <Project Path="../src/Contracts/BachelorProduct.Contracts.csproj" />
   <Project Path="../src/Worker/BachelorProduct.Worker.csproj" />
   <Project Path="../src/Benchmarks/BachelorProduct.Benchmarks.csproj" />
+  <Project Path="../Tests/Tests.Api/Tests.Api.csproj" />
+  <Project Path="../Tests/Tests.Benchmarks/Tests.Benchmarks.csproj" />
+  <Project Path="../Tests/Tests.E2e/Tests.E2e.csproj" />
+  <Project Path="../Tests/Tests.Worker/Tests.Worker.csproj" />
 </Solution>

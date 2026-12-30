@@ -1,14 +1,11 @@
 using BachelorProduct.Contracts.Models;
-using Microsoft.AspNetCore.Identity;
 
 namespace BachelorProduct.Api.Data;
 
 public static class SeedData
 {
-    // Test password shared by all seeded users. For local development only.
-    private const string TestPassword = "password123";
-
     private const int CarCount = 400;
+    private const int FirstCarId = 1001;
 
     private static readonly (string Manufacturer, string[] Models)[] CarModels =
     [
@@ -24,37 +21,9 @@ public static class SeedData
         ("Volvo", ["V40", "V60", "V90", "XC40", "XC90"])
     ];
 
-    // Adds test data to empty tables. Wishlists are left empty.
-    public static void Seed(AppDbContext db)
+    public static void SeedCars(AppDbContext db)
     {
-        SeedUsers(db);
-        SeedCars(db);
-        db.SaveChanges();
-    }
-
-    private static void SeedUsers(AppDbContext db)
-    {
-        if (db.Users.Any())
-        {
-            return;
-        }
-
-        var hasher = new PasswordHasher<User>();
-
-        foreach (var name in new[] { "kader", "olivia", "jeppe" })
-        {
-            var user = new User { Username = name, Email = $"{name}@mail.com" };
-            user.PasswordHash = hasher.HashPassword(user, TestPassword);
-            db.Users.Add(user);
-        }
-    }
-
-    private static void SeedCars(AppDbContext db)
-    {
-        if (db.Cars.Any())
-        {
-            return;
-        }
+        var savedIds = db.Cars.Select(car => car.Id).ToHashSet();
 
         // A fixed seed gives everyone on the team the same "random" cars.
         var random = new Random(12345);
@@ -63,13 +32,21 @@ public static class SeedData
         {
             var (manufacturer, models) = CarModels[random.Next(CarModels.Length)];
 
-            db.Cars.Add(new Car
+            var car = new CarModel
             {
+                Id = FirstCarId + i,
                 Manufacturer = manufacturer,
                 Name = models[random.Next(models.Length)],
                 Year = random.Next(2000, 2027),
                 Price = random.Next(20, 801) * 1000
-            });
+            };
+
+            if (!savedIds.Contains(car.Id))
+            {
+                db.Cars.Add(car);
+            }
         }
+
+        db.SaveChanges();
     }
 }

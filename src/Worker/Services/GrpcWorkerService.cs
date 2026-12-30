@@ -14,20 +14,20 @@ namespace BachelorProduct.Worker.Services
             _configuration = configuration;
         }
 
-        public override Task<GetItemsReply> BenchmarkEcho(EmptyRequest request, ServerCallContext context)
+        public override Task<GetCarsReply> BenchmarkEcho(EmptyRequest request, ServerCallContext context)
         {
             if (!BenchmarkEchoData.Enabled(_configuration))
                 throw new RpcException(new Status(StatusCode.Unimplemented, "Benchmark operation is disabled."));
-            var reply = new GetItemsReply();
+            var reply = new GetCarsReply();
             foreach (var item in BenchmarkEchoData.Cars)
                 reply.Cars.Add(new Car { Id = item.Id, Manufacturer = item.Manufacturer, Name = item.Name, Price = item.Price, Year = item.Year });
             return Task.FromResult(reply);
         }
 
-        public override async Task<GetItemsReply> GetItems(EmptyRequest request, Grpc.Core.ServerCallContext context)
+        public override async Task<GetCarsReply> GetCars(EmptyRequest request, ServerCallContext context)
         {
             var cars = await _fakedllService.GetAllCars();
-            var reply = new GetItemsReply();
+            var reply = new GetCarsReply();
 
             foreach (var item in cars)
             {
@@ -63,18 +63,35 @@ namespace BachelorProduct.Worker.Services
             return reply;
         }
 
+
+        /// <exception cref="ArgumentNullException">The request is null.</exception>
+        /// <exception cref="RpcException">Credential validation failed with status InvalidArgument.</exception>
         public override Task<LoginReply> Login(LoginRequest request, ServerCallContext context)
         {
-            bool authenticated = _fakedllService.Login(request.Username, request.Password, out int userId, out string email);
+            ArgumentNullException.ThrowIfNull(request);
+
+            bool authenticated;
+            int userId;
+            string email;
+            string role;
+            try
+            {
+                authenticated = _fakedllService.Login(request.Username, request.Password, out userId, out email, out role);
+            }
+            catch (ArgumentException exception) when (exception.ParamName is "username" or "password")
+            {
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "Invalid login input."));
+            }
 
             var reply = new LoginReply
             {
                 Authenticated = authenticated,
                 UserId = userId,
-                Email = email
+                Email = email,
+                Role = role
             };
 
             return Task.FromResult(reply);
         }
     }
-}
+}  

@@ -22,7 +22,7 @@ internal sealed class BenchmarkRunner(BenchmarkConfiguration options, IConfigura
             ("gRPC", new WorkerGrpcClient(new Worker.WorkerClient(channel))),
             ("WebSockets", new WebSocketWorkerClient(configuration))
         };
-        var operations = new[] { "GetItems", "Login", "BenchmarkEcho" };
+        var operations = new[] { "GetCars", "Login", "BenchmarkEcho" };
         var output = new List<BenchmarkResult>();
 
         foreach (var operation in operations)
@@ -163,9 +163,9 @@ internal sealed class BenchmarkRunner(BenchmarkConfiguration options, IConfigura
     {
         return operation switch
         {
-            "GetItems" => ItemsSignature(await client.GetItemsAsync(cancellationToken)),
+            "GetCars" => CarsSignature(await client.GetCarsAsync(cancellationToken)),
             "Login" => LoginSignature(await client.LoginAsync(options.LoginUsername, options.LoginPassword, cancellationToken)),
-            "BenchmarkEcho" => ItemsSignature(await client.BenchmarkEchoAsync(cancellationToken)),
+            "BenchmarkEcho" => CarsSignature(await client.BenchmarkEchoAsync(cancellationToken)),
             _ => throw new InvalidOperationException($"Unknown operation {operation}")
         };
     }
@@ -182,10 +182,10 @@ internal sealed class BenchmarkRunner(BenchmarkConfiguration options, IConfigura
         if (operation == "Login" && !signature.StartsWith("True|", StringComparison.Ordinal))
             throw new InvalidDataException("Configured benchmark credentials did not authenticate successfully.");
         if (operation != "Login" && signature.Length == 0)
-            throw new InvalidDataException($"{operation} returned no items.");
+            throw new InvalidDataException($"{operation} returned no cars.");
     }
 
-    private static string ItemsSignature(GetItemsReply reply) => string.Join(";", reply.Cars.Select(car =>
+    private static string CarsSignature(GetCarsReply reply) => string.Join(";", reply.Cars.Select(car =>
         $"{car.Id}|{car.Manufacturer}|{car.Name}|{car.Price}|{car.Year}"));
     private static string LoginSignature(LoginReply reply) => $"{reply.Authenticated}|{reply.UserId}|{reply.Email}";
     private static double Percentile(double[] sorted, double percentile) => sorted.Length == 0 ? 0 : sorted[(int)Math.Ceiling(percentile * sorted.Length) - 1];

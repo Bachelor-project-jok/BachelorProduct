@@ -1,6 +1,6 @@
 # IPC Performance Benchmarks
 
-This console application measures requests from an x64 process to the existing x86 Worker over Named Pipes, gRPC, and WebSockets. It benchmarks `GetItems` and `Login` through their normal Worker handlers, plus the opt-in `BenchmarkEcho` operation, which returns three fixed car records without accessing the native DLL or a database.
+This console application measures requests from an x64 process to the existing x86 Worker over Named Pipes, gRPC, and WebSockets. It benchmarks `GetCars` and `Login` through their normal Worker handlers, plus the opt-in `BenchmarkEcho` operation, which returns three fixed car records without accessing the native DLL or a database.
 
 ## Build and run
 
@@ -22,11 +22,11 @@ The run alternates transport order on odd and even repetitions. It warms each tr
 
 ## Scenarios and connection behavior
 
-Each transport runs `GetItems`, `Login`, and the isolated `BenchmarkEcho` for each configured client count and repetition. Native operations use the same credentials and dispatch to the same DLL-backed Worker methods. `BenchmarkEcho` returns equivalent fixed data for all transports and is tagged `IsolatedCommunication`; DLL-backed results are tagged `NativeOperation`.
+Each transport runs `GetCars`, `Login`, and the isolated `BenchmarkEcho` for each configured client count and repetition. Native operations use the same credentials and dispatch to the same DLL-backed Worker methods. `BenchmarkEcho` returns equivalent fixed data for all transports and is tagged `IsolatedCommunication`; DLL-backed results are tagged `NativeOperation`.
 
 Named Pipe and WebSocket clients create a connection per operation. gRPC reuses one channel for the run, matching the API client’s channel behavior. The current Worker implementations accept only one request per Named Pipe or WebSocket connection, and those clients close after each request. A persistent Named Pipe/WebSocket comparison is not included because it requires a different request lifecycle/protocol on both Worker and client sides; enabling it would measure changed Worker behavior rather than the existing implementations. Persistent gRPC channel results are reported as such.
 
-Named Pipe server dispatch is sequential: it finishes one connection before accepting the next. gRPC and WebSocket handlers are hosted through Kestrel and can serve concurrent requests. Native DLL thread safety is not established by the repository, so interpret concurrent `GetItems` and `Login` measurements cautiously. `BenchmarkEcho` isolates transport and serialization behavior without native calls. The benchmark does not change any transport’s serialization format.
+Named Pipe server dispatch is sequential: it finishes one connection before accepting the next. gRPC and WebSocket handlers are hosted through Kestrel and can serve concurrent requests. Native DLL thread safety is not established by the repository, so interpret concurrent `GetCars` and `Login` measurements cautiously. `BenchmarkEcho` isolates transport and serialization behavior without native calls. The benchmark does not change any transport’s serialization format.
 
 Serialization differs by transport: gRPC uses protobuf over HTTP/2; Named Pipes use line-delimited JSON over a byte-mode pipe; WebSockets use JSON text frames over WebSocket/HTTP/1. This benchmark includes connection setup in every Named Pipe and WebSocket operation, but not gRPC channel setup after its initial warmup/connection.
 
@@ -38,6 +38,6 @@ The console prints a compact line per repetition. Three CSV files are written un
 
 ## Reproducibility and limitations
 
-Run on the same machine, with Release builds, no attached debugger, x64 Benchmarks, and x86 Worker. Keep background load low and use the same configuration for comparisons. The runner validates that each transport returns the same serialized result signature for each operation; the Login credential must authenticate successfully. Startup readiness invokes `GetItems` once before benchmark warmup, and that startup request is not measured. Initial gRPC channel establishment is consequently outside recorded request latency.
+Run on the same machine, with Release builds, no attached debugger, x64 Benchmarks, and x86 Worker. Keep background load low and use the same configuration for comparisons. The runner validates that each transport returns the same serialized result signature for each operation; the Login credential must authenticate successfully. Startup readiness invokes `GetCars` once before benchmark warmup, and that startup request is not measured. Initial gRPC channel establishment is consequently outside recorded request latency.
 
 Resource sampling is process-level, not per-operation attribution. CPU averages are interval samples, and peak values are the largest sampled values. Aggregated percentile and standard deviation columns are arithmetic means of per-repetition statistics, not statistics recomputed from all raw request samples. The native DLL may have its own global state, and its thread-safety behavior is outside the managed code’s guarantees. The current Named Pipe service serializes accepts, so its higher-concurrency results include server queueing. No HTTP API routing, database work, or large-scale load is part of these tests.

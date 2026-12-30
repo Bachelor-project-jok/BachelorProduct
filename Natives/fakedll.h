@@ -29,9 +29,10 @@ extern "C" int APIENTRY GetDataCount();
 extern "C" const DbUser* APIENTRY GetUsers();
 
 
-// Returns TRUE for correct credentials and sets userId and email. userId will be 0 on failure.
+// Returns TRUE for correct credentials and sets userId, email, and role. userId will be 0 on failure.
 extern "C" BOOL APIENTRY Login(
     const char* username,
     const char* password,
     int* userId,
-    const char** email);
+    const char** email,
+    const char** role);

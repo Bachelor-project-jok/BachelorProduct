@@ -186,6 +186,7 @@ ClientBin/
 *.pfx
 *.publishsettings
 orleans.codegen.cs
+.claude
 
 # RIA/Silverlight projects
 Generated_Code/
@@ -208,6 +209,7 @@ FakesAssemblies/
 
 # JetBrains Rider
 *.sln.iml
+.idea
 
 *.exp
 *.lib

@@ -4,23 +4,17 @@ namespace BachelorProduct.Api.Services;
 
 public sealed class WorkerGrpcClient : IWorkerClient
 {
-    private readonly WorkerHost? _workerHost;
-    private readonly Worker.WorkerClient? _directClient;
+    private readonly Worker.WorkerClient _client;
 
-    public WorkerGrpcClient(WorkerHost workerHost)
+    public WorkerGrpcClient(Worker.WorkerClient client)
     {
-        _workerHost = workerHost;
+        _client = client;
     }
 
-    public WorkerGrpcClient(Worker.WorkerClient client) => _directClient = client;
-
-    private Worker.WorkerClient Client => _directClient ?? _workerHost?.Client
-        ?? throw new InvalidOperationException("No gRPC worker client is configured.");
-
-    public Task<GetItemsReply> GetItemsAsync(
+    public Task<GetCarsReply> GetCarsAsync(
         CancellationToken cancellationToken = default)
     {
-        return Client.GetItemsAsync(
+        return _client.GetCarsAsync(
             new EmptyRequest(),
             cancellationToken: cancellationToken).ResponseAsync;
     }
@@ -28,7 +22,7 @@ public sealed class WorkerGrpcClient : IWorkerClient
     public Task<GetUsersReply> GetUsersAsync(
         CancellationToken cancellationToken = default)
     {
-        return Client.GetUsersAsync(
+        return _client.GetUsersAsync(
             new EmptyRequest(),
             cancellationToken: cancellationToken).ResponseAsync;
     }
@@ -38,7 +32,7 @@ public sealed class WorkerGrpcClient : IWorkerClient
         string password,
         CancellationToken cancellationToken = default)
     {
-        return Client.LoginAsync(
+        return _client.LoginAsync(
             new LoginRequest
             {
                 Username = username,
@@ -47,6 +41,6 @@ public sealed class WorkerGrpcClient : IWorkerClient
             cancellationToken: cancellationToken).ResponseAsync;
     }
 
-    public Task<GetItemsReply> BenchmarkEchoAsync(CancellationToken cancellationToken = default) =>
-        Client.BenchmarkEchoAsync(new EmptyRequest(), cancellationToken: cancellationToken).ResponseAsync;
+    public Task<GetCarsReply> BenchmarkEchoAsync(CancellationToken cancellationToken = default) =>
+        _client.BenchmarkEchoAsync(new EmptyRequest(), cancellationToken: cancellationToken).ResponseAsync;
 }

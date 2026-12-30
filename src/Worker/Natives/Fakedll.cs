@@ -1,7 +1,31 @@
-﻿using System.Runtime.InteropServices;
+﻿using System.Data;
+using System.Runtime.InteropServices;
 
 namespace BachelorProduct.Worker.Natives
 {
+    // Thin wrapper around the native fakedll.dll functions
+    public interface IFakedllNative
+    {
+        IntPtr GetDataFromDb();
+        int GetDataCount();
+        IntPtr GetUsers();
+        bool Login(
+            string username, string password,
+            out int userId, out IntPtr email, out IntPtr role);
+    }
+
+    internal sealed class FakedllNative : IFakedllNative
+    {
+        public IntPtr GetDataFromDb() => Fakedll.GetDataFromDb();
+        public int GetDataCount() => Fakedll.GetDataCount();
+        public IntPtr GetUsers() => Fakedll.GetUsers();
+
+        public bool Login(
+            string username, string password,
+            out int userId, out IntPtr email, out IntPtr role)
+            => Fakedll.Login(username, password, out userId, out email, out role);
+    }
+
     internal static class Fakedll
     {
         private const string DLL_NAME = "fakedll.dll";
@@ -45,6 +69,8 @@ namespace BachelorProduct.Worker.Natives
             [MarshalAs(UnmanagedType.LPStr)] string username,
             [MarshalAs(UnmanagedType.LPStr)] string password,
             out int userId,
-            out IntPtr email);
+            out IntPtr email,
+            out IntPtr role);
     }
 }
+

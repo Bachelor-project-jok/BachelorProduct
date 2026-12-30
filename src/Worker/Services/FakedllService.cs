@@ -6,32 +6,37 @@ namespace BachelorProduct.Worker.Services
 {
     public interface IFakedllService
     {
-        Task<IReadOnlyList<Car>> GetAllCars();
-        Task<IReadOnlyList<User>> GetAllUsers();
-        bool Login(string username, string password, out int userId, out string email);
+        Task<IReadOnlyList<CarModel>> GetAllCars();
+        Task<IReadOnlyList<UserModel>> GetAllUsers();
+        bool Login(string username, string password, out int userId, out string email, out string role);
     }
 
     public sealed class FakedllService : IFakedllService
     {
-        public async Task<IReadOnlyList<Car>> GetAllCars()
+        private readonly IFakedllNative _fakedllNative;
+        public FakedllService(IFakedllNative fakedllNative)
         {
-            IntPtr data = Fakedll.GetDataFromDb();
+            _fakedllNative = fakedllNative;
+        }
+        public async Task<IReadOnlyList<CarModel>> GetAllCars()
+        {
+            IntPtr data = _fakedllNative.GetDataFromDb();
             if(data == IntPtr.Zero)
             {
                 throw new InvalidOperationException("GetDataFromDb returned  a null pointer.");
             }
 
-            // Number of items
-            int count = Fakedll.GetDataCount();
+            // Number of cars
+            int count = _fakedllNative.GetDataCount();
             // How many bytes one igem occupies
             int itemSize = Marshal.SizeOf<Fakedll.DbCar>();
-            var items = new List<Car>(count);
+            var cars = new List<CarModel>(count);
 
             for (int i = 0; i < count; i++)
             {
                 IntPtr itemAddress = IntPtr.Add(data, i * itemSize);
                 Fakedll.DbCar item = Marshal.PtrToStructure<Fakedll.DbCar>(itemAddress);
-                items.Add(new Car
+                cars.Add(new CarModel
                 {
                     Id = item.Id,
                     Manufacturer = item.Manufacturer,
@@ -40,12 +45,12 @@ namespace BachelorProduct.Worker.Services
                     Year = item.Year
                 });
             }
-            return items;
+            return cars;
         }
 
-        public Task<IReadOnlyList<User>> GetAllUsers()
+        public Task<IReadOnlyList<UserModel>> GetAllUsers()
         {
-            IntPtr data = Fakedll.GetUsers();
+            IntPtr data = _fakedllNative.GetUsers();
             if (data == IntPtr.Zero)
             {
                 throw new InvalidOperationException("GetUsers returned a null pointer.");
@@ -54,14 +59,14 @@ namespace BachelorProduct.Worker.Services
 
             const int userCount = 3;
             int itemSize = Marshal.SizeOf<Fakedll.DbUser>();
-            var users = new List<User>(userCount);
+            var users = new List<UserModel>(userCount);
 
 
             for (int i = 0; i < userCount; i++)
             {
                 IntPtr itemAddress = IntPtr.Add(data, i * itemSize);
                 Fakedll.DbUser item = Marshal.PtrToStructure<Fakedll.DbUser>(itemAddress);
-                users.Add(new User
+                users.Add(new UserModel
                 {
                     Id = item.UserId,
                     Username = item.Username,
@@ -70,15 +75,31 @@ namespace BachelorProduct.Worker.Services
             }
 
 
-            return Task.FromResult<IReadOnlyList<User>>(users);
+            return Task.FromResult<IReadOnlyList<UserModel>>(users);
         }
 
-        public bool Login(string username, string password, out int userId, out string email)
+        public bool Login(string username, string password, out int userId, out string email, out string role)
         {
-            bool authenticated = Fakedll.Login(username, password, out userId, out IntPtr emailPointer);
+            ArgumentException.ThrowIfNullOrWhiteSpace(username);
+            ArgumentException.ThrowIfNullOrEmpty(password);
+
+            if (username.Contains('\0'))
+            {
+                throw new ArgumentException("Username must not contain null characters.", nameof(username));
+            }
+
+            if (password.Contains('\0'))
+            {
+                throw new ArgumentException("Password must not contain null characters.", nameof(password));
+            }
+
+            bool authenticated = _fakedllNative.Login(username, password, out userId, out IntPtr emailPointer, out IntPtr rolePointer);
             email = emailPointer == IntPtr.Zero
                 ? string.Empty
                 : Marshal.PtrToStringAnsi(emailPointer) ?? string.Empty;
+            role = rolePointer == IntPtr.Zero
+                ? string.Empty
+                : Marshal.PtrToStringAnsi(rolePointer) ?? string.Empty;
             return authenticated;
         }
     }
