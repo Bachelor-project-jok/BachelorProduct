@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 
 
@@ -8,7 +9,7 @@ namespace Tests.Api.ApiIntegrationTests
     public class Cars
     {
         private const string CarsEndpoint = "/api/v1/cars";
-
+        private const string word51 = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
         [Fact]
         public async Task GetAllCars_AsAuthenticated_ReturnsOk()
@@ -323,5 +324,442 @@ namespace Tests.Api.ApiIntegrationTests
             using var response = await client.GetAsync(CarsEndpoint);
             Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         }
+                [Theory]
+        [InlineData(101, 0)]
+        [InlineData(102, 0)]
+        public async Task GetAllCars_AsAuthenticated_AboveMaxLimit_ReturnsBadRequest(int limit, int offset)
+        {
+            using var client = ApiTestClient.Create();
+            await Helpers.AuthenticateAsAdminAsync(client);
+
+
+            using var response = await client.GetAsync($"{CarsEndpoint}?limit={limit}&offset={offset}");
+
+
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            var error = Helpers.GetProperty(body, "errors");
+            var limitErrors = Helpers.GetProperty(error, "Limit");
+
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Equal(JsonValueKind.Array, limitErrors.ValueKind);
+            Assert.Equal(
+                "The field Limit must be between 1 and 100.",
+                limitErrors[0].GetString());
+        }
+ [Fact]
+        public async Task CreateCar_AsUnauthenticated_Returns401()
+        {
+            using var client = ApiTestClient.Create();
+
+
+            using var response = await client.PostAsJsonAsync(CarsEndpoint, new
+            {
+                manufacturer = "Toyota",
+                name = "Corolla",
+                price = 25000,
+                year = 2024
+            });
+
+
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+
+
+        [Fact]
+        public async Task CreateCar_AsAuthenticatedUser_Returns403()
+        {
+            using var client = ApiTestClient.Create();
+            await Helpers.AuthenticateAsUserAsync(client);
+
+
+            using var response = await client.PostAsJsonAsync(CarsEndpoint, new
+            {
+                manufacturer = "Toyota",
+                name = "Corolla",
+                price = 25000,
+                year = 2024
+            });
+
+
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        }
+
+
+        [Fact]
+        public async Task CreateCar_AsAdminWithInvalidCar_ReturnsFirstValidationError()
+        {
+            using var client = ApiTestClient.Create();
+            await Helpers.AuthenticateAsAdminAsync(client);
+
+
+            using var response = await client.PostAsJsonAsync(CarsEndpoint, new
+            {
+                manufacturer = "",
+                name = "",
+                price = 0,
+                year = 1800
+            });
+
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("Manufacturer cannot be empty.", Helpers.GetProperty(body, "message").GetString());
+        }
+
+
+        [Theory]
+        [InlineData(word51, "Corolla", 25000, 2024, "Manufacturer must be between 2 and 50 characters.")]
+        [InlineData("T", "Corolla", 25000, 2024, "Manufacturer must be between 2 and 50 characters.")]
+        [InlineData("Toyota", "", 25000, 2024, "Name cannot be empty.")]
+        [InlineData("Toyota", word51, 25000, 2024, "Name cannot be longer than 50 characters.")]
+        [InlineData("Toyota", "!", 25000, 2024, "Name must contain at least one letter or number.")]
+        [InlineData("Toyota", "Corolla", 0, 2024, "Price must be between 1,000 and 1,000,000.")]
+        [InlineData("Toyota", "Corolla", 25000, 1800, "Year must be between 1900 and next year.")]
+        public async Task CreateCar_AsAdminWithInvalidProperty_ReturnsValidationError(
+            string manufacturer,
+            string name,
+            int price,
+            int year,
+            string expectedMessage)
+        {
+            using var client = ApiTestClient.Create();
+            await Helpers.AuthenticateAsAdminAsync(client);
+
+
+            using var response = await client.PostAsJsonAsync(CarsEndpoint, new
+            {
+                manufacturer,
+                name,
+                price,
+                year
+            });
+
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal(expectedMessage, Helpers.GetProperty(body, "message").GetString());
+        }
+
+
+        [Fact]
+        public async Task CreateCar_AsAdminWithMalformedBody_ReturnsBadRequestWithBindingErrors()
+        {
+            using var client = ApiTestClient.Create();
+            await Helpers.AuthenticateAsAdminAsync(client);
+
+
+            const string malformedBody = "{\n  manufacturer = \"Toyota\",\n  name = \"Corolla\",\n  price = 25000,\n  year = 2024\n}";
+            using var content = new StringContent(malformedBody, Encoding.UTF8, "application/json");
+            using var response = await client.PostAsync(CarsEndpoint, content);
+
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            var errors = Helpers.GetProperty(body, "errors");
+            var parseErrors = Helpers.GetProperty(errors, "$");
+            var carErrors = Helpers.GetProperty(errors, "car");
+
+
+            Assert.Contains("invalid start of a property name", parseErrors[0].GetString());
+            Assert.Equal("The car field is required.", carErrors[0].GetString());
+        }
+
+
+        [Fact]
+        public async Task CreateCar_AsAdminWithValidCar_ReturnsCreated()
+        {
+            using var client = ApiTestClient.Create();
+            await Helpers.AuthenticateAsAdminAsync(client);
+
+
+            using var response = await client.PostAsJsonAsync(CarsEndpoint, new
+            {
+                manufacturer = "Toyota",
+                name = "Corolla",
+                price = 25000,
+                year = 2024
+            });
+
+
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("Toyota", Helpers.GetProperty(body, "manufacturer").GetString());
+            Assert.Equal("Corolla", Helpers.GetProperty(body, "name").GetString());
+            Assert.Equal(25000, Helpers.GetProperty(body, "price").GetDecimal());
+            Assert.Equal(2024, Helpers.GetProperty(body, "year").GetInt32());
+        }
+
+
+        [Fact]
+        public async Task CreateCar_AsAdminWithValidCar_ReturnsHateoasLinks()
+        {
+            using var client = ApiTestClient.Create();
+            await Helpers.AuthenticateAsAdminAsync(client);
+
+
+            using var response = await client.PostAsJsonAsync(CarsEndpoint, new
+            {
+                manufacturer = "Toyota",
+                name = "Corolla",
+                price = 25000,
+                year = 2024
+            });
+
+
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            var id = Helpers.GetProperty(body, "id").GetInt32();
+            Assert.True(id > 0);
+            Assert.Equal("Toyota", Helpers.GetProperty(body, "manufacturer").GetString());
+            Assert.Equal("Corolla", Helpers.GetProperty(body, "name").GetString());
+            Assert.Equal(25000, Helpers.GetProperty(body, "price").GetDecimal());
+            Assert.Equal(2024, Helpers.GetProperty(body, "year").GetInt32());
+
+
+            var links = Helpers.GetProperty(body, "links");
+            Assert.Equal(JsonValueKind.Array, links.ValueKind);
+
+
+            var actualLinks = links.EnumerateArray()
+                .Select(link => (
+                    Rel: Helpers.GetProperty(link, "rel").GetString(),
+                    Href: Helpers.GetProperty(link, "href").GetString(),
+                    Method: Helpers.GetProperty(link, "method").GetString()))
+                .OrderBy(link => link.Rel, StringComparer.Ordinal);
+
+
+            (string? Rel, string? Href, string? Method)[] expectedLinks =
+            [
+                ("self", $"{CarsEndpoint}/{id}", "GET"),
+                ("add-to-wishlist", $"/api/v1/wishlists/cars/{id}", "POST"),
+                ("update", $"{CarsEndpoint}/{id}", "PUT"),
+                ("delete", $"{CarsEndpoint}/{id}", "DELETE")
+            ];
+
+
+            Assert.Equal(expectedLinks.OrderBy(link => link.Rel, StringComparer.Ordinal), actualLinks);
+        }
+
+
+        [Fact]
+        public async Task UpdateCar_AsAdmin_ReturnsUpdatedCarWithLinks()
+        {
+            using var client = ApiTestClient.Create();
+            await Helpers.AuthenticateAsAdminAsync(client);
+
+
+            using var createResponse = await client.PostAsJsonAsync(CarsEndpoint, new
+            {
+                manufacturer = "Toyota",
+                name = "Corolla",
+                price = 25000,
+                year = 2024
+            });
+            Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+
+
+            var createdBody = await createResponse.Content.ReadFromJsonAsync<JsonElement>();
+            var id = Helpers.GetProperty(createdBody, "id").GetInt32();
+
+
+            using var response = await client.PutAsJsonAsync($"{CarsEndpoint}/{id}", new
+            {
+                manufacturer = "Honda",
+                name = "Civic",
+                price = 30000,
+                year = 2025
+            });
+
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal(id, Helpers.GetProperty(body, "id").GetInt32());
+            Assert.Equal("Honda", Helpers.GetProperty(body, "manufacturer").GetString());
+            Assert.Equal("Civic", Helpers.GetProperty(body, "name").GetString());
+            Assert.Equal(30000, Helpers.GetProperty(body, "price").GetDecimal());
+            Assert.Equal(2025, Helpers.GetProperty(body, "year").GetInt32());
+
+
+            var links = Helpers.GetProperty(body, "links");
+            Assert.Equal(JsonValueKind.Array, links.ValueKind);
+
+
+            var actualLinks = links.EnumerateArray()
+                .Select(link => (
+                    Rel: Helpers.GetProperty(link, "rel").GetString(),
+                    Href: Helpers.GetProperty(link, "href").GetString(),
+                    Method: Helpers.GetProperty(link, "method").GetString()))
+                .OrderBy(link => link.Rel, StringComparer.Ordinal);
+
+
+            (string? Rel, string? Href, string? Method)[] expectedLinks =
+            [
+                ("self", $"{CarsEndpoint}/{id}", "GET"),
+                ("add-to-wishlist", $"/api/v1/wishlists/cars/{id}", "POST"),
+                ("update", $"{CarsEndpoint}/{id}", "PUT"),
+                ("delete", $"{CarsEndpoint}/{id}", "DELETE")
+            ];
+
+
+            Assert.Equal(expectedLinks.OrderBy(link => link.Rel, StringComparer.Ordinal), actualLinks);
+        }
+
+
+        [Fact]
+        public async Task UpdateCar_AsUnauthenticated_Returns401()
+        {
+            using var client = ApiTestClient.Create();
+
+
+            using var response = await client.PutAsJsonAsync($"{CarsEndpoint}/1", new
+            {
+                manufacturer = "Honda",
+                name = "Civic",
+                price = 30000,
+                year = 2025
+            });
+
+
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+
+
+        [Fact]
+        public async Task UpdateCar_AsAuthenticatedUser_Returns403()
+        {
+            using var client = ApiTestClient.Create();
+            await Helpers.AuthenticateAsUserAsync(client);
+
+
+            using var response = await client.PutAsJsonAsync($"{CarsEndpoint}/1", new
+            {
+                manufacturer = "Honda",
+                name = "Civic",
+                price = 30000,
+                year = 2025
+            });
+
+
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        }
+
+
+        [Fact]
+        public async Task UpdateCar_AsAdminForNonexistentId_Returns404()
+        {
+            using var client = ApiTestClient.Create();
+            await Helpers.AuthenticateAsAdminAsync(client);
+
+
+            using var response = await client.PutAsJsonAsync($"{CarsEndpoint}/500004", new
+            {
+                manufacturer = "Honda",
+                name = "Civic",
+                price = 30000,
+                year = 2025
+            });
+
+
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+
+
+        [Fact]
+        public async Task DeleteCar_AsAdmin_ReturnsDeletedIdAndCarsLink()
+        {
+            using var client = ApiTestClient.Create();
+            await Helpers.AuthenticateAsAdminAsync(client);
+
+
+            using var createResponse = await client.PostAsJsonAsync(CarsEndpoint, new
+            {
+                manufacturer = "Toyota",
+                name = "Corolla",
+                price = 25000,
+                year = 2024
+            });
+            Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+
+
+            var createdBody = await createResponse.Content.ReadFromJsonAsync<JsonElement>();
+            var id = Helpers.GetProperty(createdBody, "id").GetInt32();
+
+
+            using var response = await client.DeleteAsync($"{CarsEndpoint}/{id}");
+
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal(id, Helpers.GetProperty(body, "id").GetInt32());
+
+
+            var links = Helpers.GetProperty(body, "links");
+            Assert.Equal(JsonValueKind.Array, links.ValueKind);
+            Assert.Equal(1, links.GetArrayLength());
+
+
+            var link = links[0];
+            Assert.Equal("cars", Helpers.GetProperty(link, "rel").GetString());
+            Assert.Equal(ApiTestClient.GetAbsoluteUrl(CarsEndpoint), Helpers.GetProperty(link, "href").GetString());
+            Assert.Equal("GET", Helpers.GetProperty(link, "method").GetString());
+        }
+
+
+        [Fact]
+        public async Task DeleteCar_AsUnauthenticated_Returns401()
+        {
+            using var client = ApiTestClient.Create();
+
+
+            using var response = await client.DeleteAsync($"{CarsEndpoint}/1");
+
+
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+
+
+        [Fact]
+        public async Task DeleteCar_AsAuthenticatedUser_Returns403()
+        {
+            using var client = ApiTestClient.Create();
+            await Helpers.AuthenticateAsUserAsync(client);
+
+
+            using var response = await client.DeleteAsync($"{CarsEndpoint}/1");
+
+
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        }
+
+
+        [Fact]
+        public async Task DeleteCar_AsAdminForNonexistentId_Returns404()
+        {
+            using var client = ApiTestClient.Create();
+            await Helpers.AuthenticateAsAdminAsync(client);
+
+
+            using var response = await client.DeleteAsync($"{CarsEndpoint}/999999999");
+
+
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+
+
     }
 }

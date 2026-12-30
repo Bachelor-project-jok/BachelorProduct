@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 
 
@@ -22,7 +23,7 @@ public class Authentications
     }
 
 
-        [Fact]
+    [Fact]
     public async Task Login_WithValidCredentials_ReturnsCorrectResponse()
     {
         using var client = ApiTestClient.Create();
@@ -70,5 +71,77 @@ public class Authentications
 
         Assert.Equal(expectedLinks, actualLinks);
     }
-   
+
+    [Fact]
+    public async Task Login_WithMalformedJson_ReturnsBadRequest()
+    {
+        using var client = ApiTestClient.Create();
+        using var content = new StringContent("{", Encoding.UTF8, "application/json");
+
+        using var response = await client.PostAsync("/api/v1/Authentications/tokens", content);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Login_WithInvalidCredentials_ReturnsUnauthorizedAndUnauthenticatedReply()
+    {
+        using var client = ApiTestClient.Create();
+
+        using var response = await Helpers.LoginAsync("user1", "invalid-password", client);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(Helpers.GetProperty(body, "authenticated").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Logout_WithoutToken_ReturnsUnauthorized()
+    {
+        using var client = ApiTestClient.Create();
+
+        using var response = await client.PostAsync(
+            "/api/v1/authentications/tokens/missing-token",
+            new StringContent(string.Empty));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Logout_WithMismatchedJwtId_ReturnsForbidden()
+    {
+        using var client = ApiTestClient.Create();
+        await Helpers.AuthenticateAsAdminAsync(client);
+
+        var token = client.DefaultRequestHeaders.Authorization!.Parameter!;
+        var tokenId = new JwtSecurityTokenHandler().ReadJwtToken(token).Id;
+
+        using var response = await client.PostAsync(
+            $"/api/v1/authentications/tokens/{tokenId}-mismatch",
+            new StringContent(string.Empty));
+
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Logout_WithMatchingJwtId_ReturnsOk()
+    {
+        using var client = ApiTestClient.Create();
+        await Helpers.AuthenticateAsAdminAsync(client);
+
+        var token = client.DefaultRequestHeaders.Authorization!.Parameter!;
+        var tokenId = new JwtSecurityTokenHandler().ReadJwtToken(token).Id;
+
+        using var response = await client.PostAsync(
+            $"/api/v1/authentications/tokens/{tokenId}",
+            new StringContent(string.Empty));
+
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Logged out successfully.", Helpers.GetProperty(body, "message").GetString());
+    }
 }

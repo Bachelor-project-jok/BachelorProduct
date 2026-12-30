@@ -54,9 +54,13 @@ internal static class Helpers
 
 internal static class ApiTestClient
 {
+    private static readonly Uri BaseAddress = new("https://localhost:7124");
+
+    internal static string GetAbsoluteUrl(string path) => new Uri(BaseAddress, path).AbsoluteUri;
+
     internal static HttpClient Create() =>
         new(new HttpClientHandler { AllowAutoRedirect = false })
         {
-            BaseAddress = new Uri("http://localhost:5074")
+            BaseAddress = BaseAddress
         };
 }

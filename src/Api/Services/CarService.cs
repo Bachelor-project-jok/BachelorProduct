@@ -54,12 +54,22 @@ public class CarService
         return CarLinks.ToResponse(newCar, isAdmin: true);
     }
 
-    public async Task<bool> UpdateCarAsync(int id, CarRequest request, CancellationToken cancellationToken)
+    public async Task<CarResponse?> UpdateCarAsync(int id, CarRequest request, CancellationToken cancellationToken)
     {
         var car = ToModel(request);
         CleanCar(car);
         car.CheckCar();
-        return await _carRepository.UpdateCarAsync(id, car, cancellationToken);
+
+
+        var updated = await _carRepository.UpdateCarAsync(id, car, cancellationToken);
+        if (!updated)
+        {
+            return null;
+        }
+
+
+        var updatedCar = await _carRepository.GetCarByIdAsync(id, cancellationToken);
+        return updatedCar is null ? null : CarLinks.ToResponse(updatedCar, isAdmin: true);
     }
 
     public async Task<bool> DeleteCarAsync(int id, CancellationToken cancellationToken)

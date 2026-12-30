@@ -30,6 +30,8 @@ public class AuthenticationsController : ControllerBase
     [HttpPost("tokens")]
     [ProducesResponseType(typeof(LoginReply), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(LoginReply), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Login(
