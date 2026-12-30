@@ -437,6 +437,7 @@ function update() {
   const operation = operationSelect.value;
   const clientCount = clientsSelect.value;
   const chosen = rows.filter(row => row.Operation === operation && row.ConcurrentClients === clientCount);
+  const reliabilityRows = rows.filter(row => row.ConcurrentClients === clientCount);
   const byMechanism = mechanisms.map(name => {
     const group = chosen.filter(row => row.Mechanism === name);
     if (!group.length) return null;
@@ -447,6 +448,21 @@ function update() {
       MedianLatencyMs: average('MedianLatencyMs'),
       P95LatencyMs: average('P95LatencyMs'),
       ThroughputRequestsPerSecond: average('ThroughputRequestsPerSecond'),
+      SuccessfulRequests: sum('SuccessfulRequests'),
+      TotalRequests: sum('TotalRequests'),
+      FailedRequests: sum('FailedRequests'),
+      Timeouts: sum('Timeouts'),
+      WorkerAverageCpuPercent: average('WorkerAverageCpuPercent'),
+      WorkerPeakWorkingSetMb: Math.max(...group.map(row => Number(row.WorkerPeakWorkingSetMb) || 0))
+    };
+  }).filter(Boolean);
+  const reliabilityByMechanism = mechanisms.map(name => {
+    const group = reliabilityRows.filter(row => row.Mechanism === name);
+    if (!group.length) return null;
+    const sum = key => group.reduce((total, row) => total + Number(row[key] || 0), 0);
+    const average = key => sum(key) / group.length;
+    return {
+      Mechanism: name,
       SuccessfulRequests: sum('SuccessfulRequests'),
       TotalRequests: sum('TotalRequests'),
       FailedRequests: sum('FailedRequests'),
@@ -475,7 +491,7 @@ function update() {
   const table = document.createElement('table');
   const head = document.createElement('thead');
   const headerRow = document.createElement('tr');
-  ['Transport', 'Success / total', 'Failures', 'Timeouts', 'Worker avg CPU', 'Worker peak memory'].forEach(label => {
+  ['Transport', 'Success / total (all operations)', 'Failures', 'Timeouts', 'Worker avg CPU', 'Worker peak memory'].forEach(label => {
     const header = document.createElement('th');
     header.scope = 'col';
     header.textContent = label;
@@ -483,10 +499,11 @@ function update() {
   });
   head.append(headerRow);
   const body = document.createElement('tbody');
-  byMechanism.forEach(row => {
+  reliabilityByMechanism.forEach(row => {
     const tableRow = document.createElement('tr');
-    const values = [row.Mechanism, `${row.SuccessfulRequests} / ${row.TotalRequests}`, row.FailedRequests,
-      row.Timeouts, `${Number(row.WorkerAverageCpuPercent).toFixed(1)}%`,
+    const values = [row.Mechanism, `${row.SuccessfulRequests.toLocaleString()} / ${row.TotalRequests.toLocaleString()}`, row.FailedRequests.toLocaleString(),
+      row.Timeouts.toLocaleString(),
+      `${Number(row.WorkerAverageCpuPercent).toFixed(1)}%`,
       `${Number(row.WorkerPeakWorkingSetMb).toFixed(1)} MB`];
     values.forEach((value, index) => {
       const cell = document.createElement(index === 0 ? 'th' : 'td');

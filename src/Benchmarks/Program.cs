@@ -69,8 +69,6 @@ try
     await CsvReporter.WriteAsync(Path.Combine(runDirectory, "repetitions.csv"), repetitions);
     await CsvReporter.WriteAsync(Path.Combine(runDirectory, "aggregated.csv"), aggregates);
     await CsvReporter.WriteLatencySamplesAsync(Path.Combine(runDirectory, "latency-samples.csv"), runner.LatencySamples);
-    File.Copy(Path.Combine(AppContext.BaseDirectory, "Reporting", "report.html"),
-        Path.Combine(runDirectory, "report.html"), overwrite: true);
     Console.WriteLine($"Results saved to {runDirectory}");
 }
 finally
