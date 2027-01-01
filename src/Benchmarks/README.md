@@ -9,7 +9,7 @@ Use .NET 10 SDK x64 and the .NET 10 x86 runtime. Close any separately running Wo
 ```powershell
 dotnet build .\src\Worker\BachelorProduct.Worker.csproj -c Release -p:PlatformTarget=x86
 dotnet build .\src\Benchmarks\BachelorProduct.Benchmarks.csproj -c Release -p:PlatformTarget=x64
-dotnet run --project .\src\Benchmarks\BachelorProduct.Benchmarks.csproj -c Release --no-build
+dotnet run --project .\src\Benchmarks\BachelorProduct.Benchmarks.csproj -c Release
 ```
 
 The runner checks that it is x64, starts the Worker from its Release output, enables the benchmark-only operation through a process argument, waits for gRPC readiness, then shuts down the Worker when the run finishes. Benchmark requests go directly to Worker clients and do not pass through the HTTP API. The Worker setting `Worker:BenchmarkingEnabled` defaults to false; only the runner sets it to true.
@@ -34,7 +34,7 @@ Serialization differs by transport: gRPC uses protobuf over HTTP/2; Named Pipes 
 
 Each repetition records request latency in milliseconds (mean, min, max, median/P50, P95, P99, population standard deviation), successful-request throughput over the whole scenario, total/success/failure/timeout counts and error rate. CPU is sampled at approximately 100 ms intervals and normalized to machine logical processor count. Working set and CPU are recorded for both the benchmark and Worker processes, with average and sampled peak values. Very short scenarios can have sparse resource samples.
 
-The console prints a compact line per repetition. Three CSV files are written under a new UTC timestamp directory beneath `ResultsDirectory`: `repetitions.csv` contains each run, `aggregated.csv` contains groups averaged across repetitions (repetition number 0), and `latency-samples.csv` contains each measured request's latency and success status. Existing result directories are not overwritten. Each run also includes `report.html`, a local browser view for summary metrics and a cumulative latency distribution. The report averages repetition-level summary metrics and combines their successful request samples for the distribution. Open it and select that run's `repetitions.csv` and `latency-samples.csv`; it does not upload data or require a web server. The same viewer is available at `src/Benchmarks/Reporting/report.html` for earlier result folders, though existing folders without `latency-samples.csv` cannot show a request-level distribution.
+The console prints a compact line per repetition. Three CSV files are written under a new UTC timestamp directory beneath `ResultsDirectory`: `repetitions.csv` contains each run, `aggregated.csv` contains groups averaged across repetitions (repetition number 0), and `latency-samples.csv` contains each measured request's latency and success status. Existing result directories are not overwritten. The report viewer is kept centrally at `src/Benchmarks/Reporting/report.html`; open it and select a run's `repetitions.csv` and `latency-samples.csv`. It does not upload data or require a web server. The report averages repetition-level summary metrics and combines their successful request samples for the distribution.
 
 ## Reproducibility and limitations
 

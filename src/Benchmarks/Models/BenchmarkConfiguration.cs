@@ -2,7 +2,7 @@ namespace BachelorProduct.Benchmarks.Models;
 
 public sealed class BenchmarkConfiguration
 {
-    public int[] ClientCounts { get; set; } = [1, 5, 10];
+    public int[] ClientCounts { get; set; } = [];
     public int RequestsPerClient { get; set; } = 1000;
     public int WarmupRequests { get; set; } = 100;
     public int Repetitions { get; set; } = 5;
