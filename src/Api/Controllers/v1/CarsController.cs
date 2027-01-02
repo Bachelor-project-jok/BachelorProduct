@@ -19,7 +19,7 @@ public class CarsController : ControllerBase
 
     // Returns one page of cars from the SQLite database.
     // WorkerHost copies them there from the DLL when the API starts.
-    [HttpGet]
+    [HttpGet(Name = nameof(GetCarsPage))]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [ProducesResponseType(typeof(PagedResponse<CarResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -63,7 +63,7 @@ public class CarsController : ControllerBase
     [HttpPut("{id:int}")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [Authorize(Roles = "admin")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(CarResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -71,8 +71,8 @@ public class CarsController : ControllerBase
     {
         try
         {
-            var updated = await _carService.UpdateCarAsync(id, car, cancellationToken);
-            return updated ? NoContent() : NotFound();
+            var updatedCar = await _carService.UpdateCarAsync(id, car, cancellationToken);
+            return updatedCar is null ? NotFound() : Ok(updatedCar);
         }
         catch (ArgumentException exception)
         {
@@ -83,12 +83,27 @@ public class CarsController : ControllerBase
     [HttpDelete("{id:int}")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [Authorize(Roles = "admin")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(SimpleResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteCar(int id, CancellationToken cancellationToken)
     {
         var deleted = await _carService.DeleteCarAsync(id, cancellationToken);
-        return deleted ? NoContent() : NotFound();
+        return deleted
+            ? Ok(new SimpleResponse
+            {
+                Id = id,
+                Links =
+                [
+                    new()
+                    {
+                        Rel = "cars",
+                        Href = Url.Link(nameof(GetCarsPage), null)
+                            ?? throw new InvalidOperationException("Could not generate the cars collection link."),
+                        Method = "GET"
+                    }
+                ]
+            })
+            : NotFound();
     }
 }
